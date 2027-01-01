@@ -3,6 +3,17 @@
 // ============================================================
 const MODELS = []; // nạp động từ /api/models
 
+function fmtVndPrice(v) {
+  const n = Number(v || 0);
+  if (!isFinite(n)) return "0đ";
+  // dinh dang gon: <0.01 -> 4 so; <1 -> 3 so; con lai -> toi da 2 so
+  let s;
+  if (n > 0 && n < 0.01) s = n.toFixed(4);
+  else if (n < 1) s = n.toFixed(3);
+  else s = n.toFixed(2);
+  s = s.replace(/\.?0+$/, "");
+  return s + "đ";
+}
 const HERO_CODE = {
   curl: `curl https://aiapigiare.pages.dev/v1/chat/completions \\
   -H "Authorization: Bearer $AIGIARE_API_KEY" \\
@@ -441,9 +452,9 @@ if ("IntersectionObserver" in window) {
       maxOut: m.max_out || "64K",
       speed: "—",
       filter: m.variant || "Bản gốc",
-      input: "$" + m.input_per_1m,
-      output: "$" + m.output_per_1m,
-      cache: "$" + m.cache_per_1m,
+      input: fmtVndPrice(m.input_per_1m),
+      output: fmtVndPrice(m.output_per_1m),
+      cache: fmtVndPrice(m.cache_per_1m),
       provider: m.provider || "",
       active: true,
     }));
@@ -523,6 +534,8 @@ function renderModelsDynamic() {
 document.getElementById("modelSearch")?.addEventListener("input", (e) => {
   if (typeof searchQuery !== "undefined") { searchQuery = e.target.value; renderModelsDynamic(); }
 });
+
+
 
 
 

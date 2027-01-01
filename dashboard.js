@@ -167,7 +167,7 @@ async function loadModels() {
 }
 function fillModelSelect() {
   const sel = $("pgModelSel"); if (!sel) return;
-  sel.innerHTML = state.models.map((m) => `<option value="${esc(m.id)}">${esc(m.id)} — $${m.input_per_1m}/$${m.output_per_1m}</option>`).join("");
+  sel.innerHTML = state.models.map((m) => `<option value="${esc(m.id)}">${esc(m.id)} — ${m.input_per_1m}đ / ${m.output_per_1m}đ (1M tok)</option>`).join("");
   if (state.user?.default_model && state.models.some((m) => m.id === state.user.default_model)) sel.value = state.user.default_model;
 }
 function renderDocsModels() {
@@ -176,7 +176,7 @@ function renderDocsModels() {
     <td class="mono" style="font-size:12px">${esc(m.id)}</td>
     <td><span class="status-badge">${esc(m.variant)}</span></td>
     <td class="mono">${esc(m.context_window)}</td>
-    <td class="mono">$${m.input_per_1m}</td><td class="mono">$${m.output_per_1m}</td><td class="mono">$${m.cache_per_1m}</td>
+    <td class="mono">${m.input_per_1m}đ</td><td class="mono">${m.output_per_1m}đ</td><td class="mono">${m.cache_per_1m}đ</td>
     <td><button class="btn btn-outline btn-xs" data-copy-mid="${esc(m.id)}">Copy</button></td>
   </tr>`).join("");
   body.querySelectorAll("[data-copy-mid]").forEach((b) => b.addEventListener("click", () => { navigator.clipboard.writeText(b.dataset.copyMid).catch(() => {}); toast(`Đã sao chép ${b.dataset.copyMid}`); }));
@@ -446,8 +446,8 @@ function renderModelsCatalog() {
     <td class="mono" style="font-size:12px">${esc(m.id)}</td>
     <td><span class="status-badge">${esc(m.variant)}</span></td>
     <td class="mono">${esc(m.context_window)}</td>
-    <td class="mono">$${m.input_per_1m}</td><td class="mono">$${m.output_per_1m}</td><td class="mono">$${m.cache_per_1m}</td>
-    <td class="mono muted">$${m.input_cost_usd} / $${m.output_cost_usd}</td>
+    <td class="mono">${m.input_per_1m}đ</td><td class="mono">${m.output_per_1m}đ</td><td class="mono">${m.cache_per_1m}đ</td>
+    <td class="mono muted">${m.coding_avg_per_1m ?? "—"}đ/1M·coding</td>
     <td><button class="btn btn-outline btn-xs" data-copy-mid="${esc(m.id)}">Copy ID</button></td>
   </tr>`).join("");
   body.querySelectorAll("[data-copy-mid]").forEach((b) => b.addEventListener("click", () => { navigator.clipboard.writeText(b.dataset.copyMid).catch(() => {}); toast(`Đã sao chép ${b.dataset.copyMid}`); }));
@@ -459,9 +459,9 @@ function updateCalc() {
   const cs = $("calcModel"); if (!cs || !state.models.length) return;
   const m = state.models.find((x) => x.id === cs.value) || state.models[0];
   const inTok = Number($("calcIn").value || 0), outTok = Number($("calcOut").value || 0);
-  const usd = (inTok / 1e6) * m.input_per_1m + (outTok / 1e6) * m.output_per_1m;
-  const vnd = usd * (state.usd_rate || 26000);
-  $("calcResult").textContent = `≈ $${usd.toFixed(5)} (~${Math.round(vnd).toLocaleString("vi-VN")}đ) · Input $${m.input_per_1m}/1M · Output $${m.output_per_1m}/1M`;
+  const usd = (inTok / 1e6) * m.input_per_1m + (outTok / 1e6) * m.output_per_1m; // VND thang
+  const vnd = usd;
+  $("calcResult").textContent = `≈ ${Math.max(0.01, usd).toLocaleString("vi-VN",{maximumFractionDigits:4})}đ · Input ${m.input_per_1m}đ/1M · Output ${m.output_per_1m}đ/1M`;
 }
 async function loadModelsView() {
   if (!state.models.length) await loadModels();
@@ -522,6 +522,7 @@ $("saveSettingsBtn").addEventListener("click", async () => {
     toast("Đã lưu cài đặt");
   } catch (e) { toast(e.message); }
 });
+
 
 
 
