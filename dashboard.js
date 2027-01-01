@@ -1,0 +1,524 @@
+// ============================================================
+// dashboard.js — Neon Whale console (6 tab)
+// ============================================================
+const VIEW_META = {
+  overview: { title: "Tổng quan", sub: "Theo dõi mức sử dụng API DeepSeek V4.1 Flash 1214 theo thời gian thực." },
+  playground: { title: "AI Chat Playground", sub: "Chat trực tuyến có streaming, hiển thị số tiền tốn sau mỗi tin nhắn." },
+  keys: { title: "API Keys", sub: "Quản lý khóa truy cập aigiare_sk_..., bật/tắt hoặc xoá." },
+  topup: { title: "Nạp tiền", sub: "Nạp số dư qua VietQR, nội dung tự động NAP <user_id>." },
+  logs: { title: "Nhật ký & Thống kê", sub: "Tra cứu request, token, cache hit, chi phí theo từng API Key." },
+  models: { title: "Model & Bảng giá", sub: "Thông số, giới hạn context và đơn giá token (đã gồm hệ số lời)." },
+  giftcode: { title: "Gift Code", sub: "Nhập mã để cộng tiền vào ví." },
+  profile: { title: "Hồ sơ của tôi", sub: "Quản lý thông tin cá nhân, mật khẩu và phiên đăng nhập." },
+  settings: { title: "Cài đặt", sub: "Cấu hình hồ sơ, model mặc định và giao diện." },
+  docs: { title: "Tài liệu API", sub: "Hướng dẫn tích hợp chuẩn OpenAI SDK trỏ về gateway." },
+};
+const state = { user: null, overview: null, models: [], chats: [], activeChatId: null, activeChatMessages: [], logPage: 1, logLimit: 20, logModel: "" };
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+function fmtNum(n) { return Number(n || 0).toLocaleString("vi-VN"); }
+function fmtVnd(n) { return "₫" + Number(n || 0).toLocaleString("vi-VN", { maximumFractionDigits: 2 }); }
+function fmtTime(iso) {
+  if (!iso) return "—";
+  const d = new Date(String(iso).replace(" ", "T") + (String(iso).includes("Z") ? "" : "Z"));
+  return isNaN(d) ? String(iso) : `${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+}
+function toast(msg) {
+  const el = document.createElement("div"); el.className = "toast"; el.textContent = msg;
+  $("toastStack").appendChild(el);
+  setTimeout(() => el.remove(), 2600);
+}
+async function api(path, opts = {}) {
+  const res = await fetch(path, { ...opts, headers: { "Content-Type": "application/json", ...(opts.headers || {}) }, credentials: "same-origin" });
+  if (res.status === 401) { location.href = "/login"; throw new Error("401"); }
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || "Lỗi máy chủ");
+  return data;
+}
+
+// ---------- Navigation ----------
+function switchView(view) {
+  if (!VIEW_META[view]) view = "overview";
+  document.querySelectorAll(".nav-item").forEach((b) => b.classList.toggle("active", b.dataset.view === view));
+  document.querySelectorAll(".view").forEach((v) => v.classList.toggle("active", v.id === `view-${view}`));
+  $("pageTitle").textContent = VIEW_META[view].title;
+  $("pageSubtitle").textContent = VIEW_META[view].sub;
+  if (view === "overview") loadOverview();
+  if (view === "models") loadModelsView();
+  if (view === "keys") renderKeysTable();
+  if (view === "topup") loadTopup();
+  if (view === "logs") loadLogs();
+  if (view === "docs") renderDocs();
+  if (view === "playground") { loadChatList(); updatePlaygroundModels(); }
+  if (view === "giftcode") loadGiftHistory();
+  if (view === "profile") loadProfile();
+  if (view === "settings") loadSettings();
+}
+document.querySelectorAll(".nav-item[data-view]").forEach((b) => b.addEventListener("click", () => switchView(b.dataset.view)));
+$("adminLink").addEventListener("click", () => (location.href = "/admin"));
+document.querySelectorAll(".nav-item[data-view]").forEach((b) => b.addEventListener("click", () => switchView(b.dataset.view)));
+document.querySelectorAll("[data-goto]").forEach((b) => b.addEventListener("click", () => switchView(b.dataset.goto)));
+$("backHome").addEventListener("click", () => (location.href = "/"));
+$("logoutBtn").addEventListener("click", async () => { await api("/api/auth/logout", { method: "POST" }).catch(() => {}); location.href = "/"; });
+$("balanceChip").addEventListener("click", () => switchView("topup"));
+
+// ---------- Boot ----------
+(async function boot() {
+  try {
+    const s = await fetch("/api/auth/session", { credentials: "same-origin" }).then((r) => r.json());
+    if (!s.authenticated) { location.href = "/login"; return; }
+    state.user = s.user;
+    $("userName").textContent = s.user.name;
+    $("userAvatar").textContent = (s.user.name || "U").charAt(0).toUpperCase();
+    const d = await api("/api/overview");
+    state.overview = d;
+    syncBalance(d.user);
+    renderOverview();
+    loadModels();
+    renderKeysTable();
+  } catch (e) { toast(e.message); }
+})();
+
+function syncBalance(u) {
+  if (!u) return;
+  state.user = { ...(state.user || {}), ...u };
+  $("balanceChip").textContent = fmtVnd(u.balance_vnd);
+  $("kpiBalance").textContent = fmtVnd(u.balance_vnd);
+  $("kpiBalanceUsd").textContent = `$${Number(u.balance_usd || 0).toFixed(2)} · tỷ giá ${Number(state.usd_rate || 26000).toLocaleString("vi-VN")}đ/$`;
+  $("memoText").textContent = `NAP ${u.id}`;
+  $("memoText2").textContent = `NAP ${u.id}`;
+}
+
+// ---------- Overview ----------
+async function loadOverview() {
+  try { const d = await api("/api/overview"); state.overview = d; syncBalance(d.user); renderOverview(); } catch (e) {}
+}
+function renderOverview() {
+  const d = state.overview; if (!d) return;
+  const k = d.kpi;
+  $("kpiRequests").textContent = fmtNum(k.requests);
+  $("kpiTokens").textContent = fmtNum(k.input_tokens + k.output_tokens);
+  $("kpiTokenSub").textContent = `in ${fmtNum(k.input_tokens)} · out ${fmtNum(k.output_tokens)}`;
+  $("kpiCache").textContent = `${k.cache_hit_rate}%`;
+  $("kpiCost").textContent = `Đã chi ${fmtVnd(k.total_cost_vnd)}`;
+  renderChart(d.series);
+  renderBreakdown(d.byModel);
+  renderRecent(d.recent);
+}
+function renderChart(series) {
+  const svg = $("overviewChart");
+  const W = 700, H = 200, P = 24;
+  if (!series || !series.length) {
+    svg.innerHTML = `<text x="350" y="105" text-anchor="middle" fill="#7c8798" font-size="13">Chưa có dữ liệu usage</text>`;
+    return;
+  }
+  // Fill 14 ngày gần nhất
+  const days = [];
+  for (let i = 13; i >= 0; i--) {
+    const d = new Date(Date.now() - i * 86400000);
+    const key = d.toISOString().slice(0, 10);
+    const hit = series.find((s) => s.d === key);
+    days.push({ d: key, tokens: hit ? hit.tokens : 0, reqs: hit ? hit.reqs : 0, cost: hit ? hit.cost : 0 });
+  }
+  const max = Math.max(10, ...days.map((x) => x.tokens));
+  const bw = (W - P * 2) / days.length;
+  let bars = "";
+  days.forEach((x, i) => {
+    const h = Math.max(2, (x.tokens / max) * (H - P * 2 - 20));
+    const bx = P + i * bw + 4, by = H - P - h, w = bw - 8;
+    bars += `<rect x="${bx}" y="${by}" width="${w}" height="${h}" rx="4" fill="url(#g1)"><title>${x.d}: ${fmtNum(x.tokens)} tokens · ${x.reqs} req · ${fmtVnd(x.cost)}</title></rect>`;
+    bars += `<text x="${bx + w / 2}" y="${H - 6}" text-anchor="middle" fill="#7c8798" font-size="9">${x.d.slice(5)}</text>`;
+  });
+  svg.innerHTML = `<defs><linearGradient id="g1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffb020"/><stop offset="1" stop-color="#ff8a00" stop-opacity=".35"/></linearGradient></defs>${bars}`;
+}
+function renderBreakdown(byModel) {
+  const box = $("modelBreakdown");
+  if (!byModel || !byModel.length) { box.innerHTML = `<span class="muted">Chưa có dữ liệu</span>`; return; }
+  const max = Math.max(...byModel.map((m) => m.tokens));
+  box.innerHTML = byModel.map((m) => `
+    <div class="mb-row">
+      <span class="mb-name" title="${esc(m.model)}">${esc(m.model)}</span>
+      <span class="mb-track"><span class="mb-fill" style="width:${Math.max(3, (m.tokens / max) * 100)}%"></span></span>
+      <span class="mb-val">${fmtNum(m.tokens)} tok · ${fmtVnd(m.cost)}</span>
+    </div>`).join("");
+}
+function renderRecent(rows) {
+  const body = $("recentBody");
+  if (!rows || !rows.length) { body.innerHTML = `<tr><td colspan="8" class="empty-cell">Chưa có request nào. Gọi API hoặc chat trong Playground.</td></tr>`; return; }
+  body.innerHTML = rows.map((r) => `<tr>
+    <td class="mono">${fmtTime(r.created_at)}</td>
+    <td class="mono" style="font-size:12px">${esc(r.model)}</td>
+    <td>${esc(r.key_name || "—")}</td>
+    <td class="mono">${fmtNum(r.input_tokens)}</td><td class="mono">${fmtNum(r.output_tokens)}</td><td class="mono">${fmtNum(r.cache_tokens)}</td>
+    <td class="mono">${fmtVnd(r.cost_vnd)}</td>
+    <td><span class="status-badge status-${r.status}">${r.status}</span></td>
+  </tr>`).join("");
+}
+
+// ---------- Models ----------
+async function loadModels() {
+  try {
+    const d = await api("/api/models");
+    state.models = d.models;
+    state.usd_rate = d.usd_rate;
+    fillModelSelect();
+    renderDocsModels();
+  } catch (e) { toast(e.message); }
+}
+function fillModelSelect() {
+  const sel = $("pgModelSel"); if (!sel) return;
+  sel.innerHTML = state.models.map((m) => `<option value="${esc(m.id)}">${esc(m.id)} — $${m.input_per_1m}/$${m.output_per_1m}</option>`).join("");
+  if (state.user?.default_model && state.models.some((m) => m.id === state.user.default_model)) sel.value = state.user.default_model;
+}
+function renderDocsModels() {
+  const body = $("docsModelsBody"); if (!body) return;
+  body.innerHTML = state.models.map((m) => `<tr>
+    <td class="mono" style="font-size:12px">${esc(m.id)}</td>
+    <td><span class="status-badge">${esc(m.variant)}</span></td>
+    <td class="mono">${esc(m.context_window)}</td>
+    <td class="mono">$${m.input_per_1m}</td><td class="mono">$${m.output_per_1m}</td><td class="mono">$${m.cache_per_1m}</td>
+    <td><button class="btn btn-outline btn-xs" data-copy-mid="${esc(m.id)}">Copy</button></td>
+  </tr>`).join("");
+  body.querySelectorAll("[data-copy-mid]").forEach((b) => b.addEventListener("click", () => { navigator.clipboard.writeText(b.dataset.copyMid).catch(() => {}); toast(`Đã sao chép ${b.dataset.copyMid}`); }));
+}
+
+// ---------- Keys ----------
+function renderKeysTable() {
+  const body = $("keysBody"); if (!body) return;
+  const keys = state.overview?.keys || [];
+  if (!keys.length) { body.innerHTML = `<tr><td colspan="6" class="empty-cell">Chưa có API Key. Bấm "+ Tạo API Key mới".</td></tr>`; return; }
+  body.innerHTML = keys.map((k) => `<tr>
+    <td class="mono">${k.id}</td>
+    <td>${esc(k.name)}</td>
+    <td><div style="display:flex;gap:6px;align-items:center"><code class="mono" style="font-size:12px;color:var(--amber)">${esc(k.key_value.slice(0, 14))}…${esc(k.key_value.slice(-6))}</code><button class="btn btn-outline btn-xs" data-copy-key="${esc(k.key_value)}">Copy</button></div></td>
+    <td><span class="status-badge status-${k.status === "active" ? "200" : "4xx"}">${k.status === "active" ? "đang bật" : "đã tắt"}</span></td>
+    <td class="mono">${fmtTime(k.created_at)}</td>
+    <td><div class="row-actions">
+      <button class="btn btn-outline btn-xs" data-toggle-key="${k.id}" data-cur="${k.status}">${k.status === "active" ? "Tắt" : "Bật"}</button>
+      <button class="btn btn-danger-outline btn-xs" data-del-key="${k.id}">Xoá</button>
+    </div></td>
+  </tr>`).join("");
+  body.querySelectorAll("[data-copy-key]").forEach((b) => b.addEventListener("click", () => { navigator.clipboard.writeText(b.dataset.copyKey).catch(() => {}); toast("Đã sao chép API Key"); }));
+  body.querySelectorAll("[data-toggle-key]").forEach((b) => b.addEventListener("click", async () => {
+    const next = b.dataset.cur === "active" ? "disabled" : "active";
+    try { await api(`/api/keys/${b.dataset.toggleKey}`, { method: "PATCH", body: JSON.stringify({ status: next }) }); await loadOverview(); renderKeysTable(); toast(next === "active" ? "Đã bật key" : "Đã tắt key"); } catch (e) { toast(e.message); }
+  }));
+  body.querySelectorAll("[data-del-key]").forEach((b) => b.addEventListener("click", async () => {
+    if (!confirm("Xoá API Key này? Hành động không thể hoàn tác.")) return;
+    try { await api(`/api/keys/${b.dataset.delKey}`, { method: "DELETE" }); await loadOverview(); renderKeysTable(); toast("Đã xoá key"); } catch (e) { toast(e.message); }
+  }));
+}
+$("createKeyBtn").addEventListener("click", async () => {
+  const name = prompt("Đặt tên cho key (VD: Bot Telegram, Đồ án...):", "Key mới");
+  if (name === null) return;
+  try {
+    const r = await api("/api/keys/create", { method: "POST", body: JSON.stringify({ name: name.trim() || "Key mới" }) });
+    await loadOverview(); renderKeysTable();
+    toast(`Đã tạo key: ${r.key.key_value.slice(0, 18)}…`);
+    try { await navigator.clipboard.writeText(r.key.key_value); toast("Key đã được copy vào clipboard"); } catch {}
+  } catch (e) { toast(e.message); }
+});
+
+// ---------- Topup ----------
+let topupInfo = null, currentAmount = 50000;
+async function loadTopup() {
+  try {
+    topupInfo = await api("/api/billing/info");
+    $("bankName").textContent = topupInfo.bank_name;
+    $("bankAcc").textContent = topupInfo.bank_account;
+    $("accName").textContent = topupInfo.account_name;
+    syncBalance(state.user);
+    await refreshQr();
+    const inv = await api("/api/billing/invoices");
+    renderInvoices(inv.invoices);
+  } catch (e) { toast(e.message); }
+}
+async function refreshQr() {
+  const r = await api(`/api/billing/qr?amount=${currentAmount}`);
+  $("qrImg").src = r.qr;
+  $("qrAmountLabel").textContent = `${Number(r.amount).toLocaleString("vi-VN")} ₫ · ${r.memo}`;
+}
+document.querySelectorAll("#amountPresets .seg").forEach((b) => b.addEventListener("click", () => {
+  document.querySelectorAll("#amountPresets .seg").forEach((x) => x.classList.remove("active"));
+  b.classList.add("active");
+  currentAmount = Number(b.dataset.amt);
+  $("customAmount").value = currentAmount;
+  refreshQr();
+}));
+$("customAmount").addEventListener("change", () => { currentAmount = Math.max(20000, Number($("customAmount").value || 20000)); refreshQr(); });
+$("copyMemo").addEventListener("click", () => { navigator.clipboard.writeText(`NAP ${state.user.id}`).catch(() => {}); toast("Đã copy nội dung chuyển khoản"); });
+function renderInvoices(rows) {
+  const body = $("invoicesBody");
+  if (!rows || !rows.length) { body.innerHTML = `<tr><td colspan="4" class="empty-cell">Chưa có giao dịch nạp tiền.</td></tr>`; return; }
+  body.innerHTML = rows.map((r) => `<tr><td class="mono" style="font-size:12px">${esc(r.tx_ref)}</td><td class="mono">${fmtVnd(r.amount_vnd)}</td><td>${esc(r.description)}</td><td class="mono">${fmtTime(r.created_at)}</td></tr>`).join("");
+}
+$("redeemBtn").addEventListener("click", async () => {
+  const code = $("giftCode").value.trim(); if (!code) return;
+  try { const r = await api("/api/giftcodes/redeem", { method: "POST", body: JSON.stringify({ code }) }); toast(`Đã cộng ${fmtVnd(r.amount_vnd)} từ gift code`); $("giftCode").value = ""; await loadOverview(); loadTopup(); } catch (e) { toast(e.message); }
+});
+
+// ---------- Logs ----------
+async function loadLogs() {
+  try {
+    const q = new URLSearchParams({ page: state.logPage, limit: state.logLimit });
+    if (state.logModel) q.set("model", state.logModel);
+    const d = await api(`/api/requests?${q.toString()}`);
+    const body = $("logsBody");
+    if (!d.rows.length) body.innerHTML = `<tr><td colspan="10" class="empty-cell">Không có request nào.</td></tr>`;
+    else body.innerHTML = d.rows.map((r) => `<tr>
+      <td class="mono">${r.id}</td>
+      <td class="mono">${fmtTime(r.created_at)}</td>
+      <td class="mono" style="font-size:12px">${esc(r.model)}</td>
+      <td>${esc(r.key_name || "—")}</td>
+      <td class="mono">${fmtNum(r.input_tokens)}</td><td class="mono">${fmtNum(r.output_tokens)}</td><td class="mono">${fmtNum(r.cache_tokens)}</td>
+      <td class="mono">${fmtVnd(r.cost_vnd)}</td><td class="mono">${r.ttft_ms || 0}ms</td>
+      <td><span class="status-badge status-${r.status}">${r.status}</span></td>
+    </tr>`).join("");
+    const totalPages = Math.max(1, Math.ceil(d.total / state.logLimit));
+    $("logsPageInfo").textContent = `Trang ${state.logPage} / ${totalPages} · ${d.total} request`;
+    $("logsPrev").disabled = state.logPage <= 1;
+    $("logsNext").disabled = state.logPage >= totalPages;
+    const k = state.overview?.kpi;
+    if (k) {
+      $("logKpiReq").textContent = fmtNum(k.requests);
+      $("logKpiTok").textContent = fmtNum(k.input_tokens + k.output_tokens);
+      $("logKpiCache").textContent = `${k.cache_hit_rate}%`;
+      $("logKpiCost").textContent = fmtVnd(k.total_cost_vnd);
+    }
+  } catch (e) { toast(e.message); }
+}
+$("logReload").addEventListener("click", () => { state.logModel = $("logFilterModel").value.trim(); state.logPage = 1; loadLogs(); });
+$("logsPrev").addEventListener("click", () => { if (state.logPage > 1) { state.logPage--; loadLogs(); } });
+$("logsNext").addEventListener("click", () => { state.logPage++; loadLogs(); });
+
+// ---------- Docs ----------
+let activeDocLang = "curl";
+function docsCodeText() {
+  const model = $("pgModelSel")?.value || "deepseek-v4.1-flash-1214";
+  const base = "https://api.aigiare.com/v1";
+  if (activeDocLang === "curl") return `curl ${base}/chat/completions \\
+  -H "Authorization: Bearer aigiare_sk_..." \\
+  -H "Content-Type: application/json" \\
+  -d '{
+    "model": "${model}",
+    "messages": [{"role": "user", "content": "Xin chào!"}],
+    "stream": true
+  }'`;
+  if (activeDocLang === "python") return `from openai import OpenAI
+
+client = OpenAI(base_url="${base}", api_key="aigiare_sk_...")
+res = client.chat.completions.create(
+    model="${model}",
+    messages=[{"role": "user", "content": "Xin chào!"}],
+    stream=True,
+)
+for chunk in res:
+    print(chunk.choices[0].delta.content or "", end="")`;
+  return `import OpenAI from "openai";
+
+const client = new OpenAI({ baseURL: "${base}", apiKey: process.env.AIGIARE_API_KEY });
+const stream = await client.chat.completions.create({
+  model: "${model}",
+  messages: [{ role: "user", content: "Xin chào!" }],
+  stream: true,
+});
+for await (const chunk of stream) process.stdout.write(chunk.choices[0]?.delta?.content || "");`;
+}
+function renderDocs() { $("docsCode").textContent = docsCodeText(); renderDocsModels(); }
+document.querySelectorAll("[data-doc-lang]").forEach((b) => b.addEventListener("click", () => {
+  document.querySelectorAll("[data-doc-lang]").forEach((x) => x.classList.remove("active"));
+  b.classList.add("active"); activeDocLang = b.dataset.docLang; renderDocs();
+}));
+$("docsCopy").addEventListener("click", () => { navigator.clipboard.writeText(docsCodeText()).catch(() => {}); toast("Đã sao chép đoạn code"); });
+
+// ---------- Playground chat ----------
+function updatePlaygroundModels() { if (!state.models.length) loadModels(); else fillModelSelect(); }
+$("pgTemp").addEventListener("input", () => ($("pgTempVal").textContent = $("pgTemp").value));
+$("pgMax").addEventListener("input", () => ($("pgMaxVal").textContent = $("pgMax").value));
+
+async function loadChatList() {
+  try {
+    const d = await api("/api/chats"); state.chats = d.chats; renderChatList();
+  } catch {}
+  if (!state.activeChatId) startNewChat(false);
+}
+function renderChatList() {
+  const box = $("pgChatList");
+  if (!state.chats.length) { box.innerHTML = `<span class="muted" style="font-size:12px">Chưa có lịch sử</span>`; return; }
+  box.innerHTML = state.chats.map((c) => `<div class="chat-item" data-chat="${c.id}"><span>${esc(c.title)}</span><span class="muted mono" style="font-size:10.5px">${fmtTime(c.updated_at)}</span></div>`).join("");
+  box.querySelectorAll("[data-chat]").forEach((el) => el.addEventListener("click", () => openChat(Number(el.dataset.chat))));
+}
+async function openChat(id) {
+  try {
+    const d = await api(`/api/chats/${id}`);
+    state.activeChatId = id; state.activeChatMessages = d.chat.messages || [];
+    renderChatMessages();
+  } catch (e) { toast(e.message); }
+}
+function startNewChat(showToast = true) {
+  state.activeChatId = null; state.activeChatMessages = []; renderChatMessages();
+  if (showToast) toast("Đã bắt đầu chat mới");
+}
+$("pgNewChat").addEventListener("click", () => startNewChat());
+function renderChatMessages() {
+  const box = $("pgChatBox");
+  if (!state.activeChatMessages.length) { box.innerHTML = `<div class="muted" style="font-size:12.5px;padding:14px 0">Gửi tin nhắn để bắt đầu. Số tiền tốn sẽ hiện dưới mỗi tin ai.</div>`; return; }
+  box.innerHTML = state.activeChatMessages.map((m) => `<div class="chat-bubble ${m.role}">${esc(m.content)}${m.cost_vnd != null ? `<div class="mono muted" style="font-size:10.5px;margin-top:6px">−${fmtVnd(m.cost_vnd)}</div>` : ""}</div>`).join("");
+  box.scrollTop = box.scrollHeight;
+}
+$("pgSend").addEventListener("click", sendChat);
+$("pgInput").addEventListener("keydown", (e) => { if ((e.ctrlKey || e.metaKey) && e.key === "Enter") sendChat(); });
+
+async function sendChat() {
+  const text = $("pgInput").value.trim(); if (!text) return;
+  const model = $("pgModelSel").value;
+  const sys = $("pgSystem").value.trim();
+  const messages = [];
+  if (sys) messages.push({ role: "system", content: sys });
+  state.activeChatMessages.forEach((m) => messages.push({ role: m.role, content: m.content }));
+  messages.push({ role: "user", content: text });
+  state.activeChatMessages.push({ role: "user", content: text });
+  $("pgInput").value = "";
+  renderChatMessages();
+  $("pgSend").disabled = true; $("pgStatus").textContent = "Đang gọi gateway...";
+  const t0 = performance.now();
+  try {
+    const r = await api("/api/playground", { method: "POST", body: JSON.stringify({ model, messages, temperature: Number($("pgTemp").value), max_tokens: Number($("pgMax").value) }) });
+    const reply = r.choices?.[0]?.message?.content || "(không có nội dung)";
+    const cost = r.usage?.cost_vnd ?? 0;
+    state.activeChatMessages.push({ role: "assistant", content: reply, cost_vnd: cost });
+    renderChatMessages();
+    const ms = Math.round(performance.now() - t0);
+    $("pgStatus").textContent = `Phản hồi ${ms}ms · TTFT ~${ms}ms · ${fmtNum(r.usage?.prompt_tokens || 0)} in / ${fmtNum(r.usage?.completion_tokens || 0)} out · −${fmtVnd(cost)}`;
+    syncBalance({ ...state.user, balance_vnd: Math.max(0, (state.user.balance_vnd || 0) - cost) });
+    await saveChat(model, text, reply);
+    loadOverview().catch(() => {});
+  } catch (e) {
+    toast(e.message || "Gửi thất bại");
+    $("pgStatus").textContent = "Lỗi: " + (e.message || "");
+  } finally { $("pgSend").disabled = false; }
+}
+async function saveChat(model, question, answer) {
+  try {
+    if (!state.activeChatId) {
+      const c = await api("/api/chats", { method: "POST", body: JSON.stringify({ title: question.slice(0, 50) }) });
+      state.activeChatId = c.id;
+    }
+    await api(`/api/chats/${state.activeChatId}`, { method: "PUT", body: JSON.stringify({ messages: state.activeChatMessages, title: question.slice(0, 50) }) });
+    const d = await api("/api/chats"); state.chats = d.chats; renderChatList();
+  } catch {}
+}
+
+
+// ============================================================
+// EXTRA VIEWS: giftcode / models catalog / profile / settings
+// ============================================================
+async function loadGiftHistory() {
+  try {
+    const d = await api("/api/giftcodes/history");
+    const body = $("giftHistoryBody");
+    if (!d.history.length) { body.innerHTML = `<tr><td colspan="3" class="empty-cell">Chưa dùng mã nào.</td></tr>`; return; }
+    body.innerHTML = d.history.map((h) => `<tr><td class="mono" style="color:var(--amber)">${esc(h.code)}</td><td class="mono">${fmtVnd(h.amount_vnd)}</td><td class="mono">${fmtTime(h.created_at)}</td></tr>`).join("");
+  } catch (e) {}
+}
+
+// ---------- Models catalog ----------
+let mdlFilter = "all", mdlSort = "default", mdlSearch = "";
+function modelCategory(m) {
+  const id = String(m.id).toLowerCase();
+  const tag = String(m.tag || "").toLowerCase();
+  if (id.includes("glm")) return "claude"; // nhóm GLM
+  if (tag === "jaibreak" || id.includes("-jb")) return "chat"; // JB
+  if (id.includes("1214")) return "flash";
+  return "coding";
+}
+function renderModelsCatalog() {
+  const body = $("modelsCatalogBody"); if (!body) return;
+  let list = state.models.filter((m) => {
+    const matchCat = mdlFilter === "all" || modelCategory(m) === mdlFilter;
+    const matchSearch = m.id.toLowerCase().includes(mdlSearch.toLowerCase());
+    return matchCat && matchSearch;
+  });
+  if (mdlSort === "price_asc") list = [...list].sort((a, b) => a.input_per_1m - b.input_per_1m);
+  else if (mdlSort === "price_desc") list = [...list].sort((a, b) => b.input_per_1m - a.input_per_1m);
+  if (!list.length) { body.innerHTML = `<tr><td colspan="8" class="empty-cell">Không có model khớp bộ lọc.</td></tr>`; return; }
+  body.innerHTML = list.map((m) => `<tr>
+    <td class="mono" style="font-size:12px">${esc(m.id)}</td>
+    <td><span class="status-badge">${esc(m.variant)}</span></td>
+    <td class="mono">${esc(m.context_window)}</td>
+    <td class="mono">$${m.input_per_1m}</td><td class="mono">$${m.output_per_1m}</td><td class="mono">$${m.cache_per_1m}</td>
+    <td class="mono muted">$${m.input_cost_usd} / $${m.output_cost_usd}</td>
+    <td><button class="btn btn-outline btn-xs" data-copy-mid="${esc(m.id)}">Copy ID</button></td>
+  </tr>`).join("");
+  body.querySelectorAll("[data-copy-mid]").forEach((b) => b.addEventListener("click", () => { navigator.clipboard.writeText(b.dataset.copyMid).catch(() => {}); toast(`Đã sao chép ${b.dataset.copyMid}`); }));
+  // Fill calculator selector
+  const cs = $("calcModel"); if (cs && !cs.options.length) cs.innerHTML = state.models.map((m) => `<option value="${esc(m.id)}">${esc(m.id)}</option>`).join("");
+  updateCalc();
+}
+function updateCalc() {
+  const cs = $("calcModel"); if (!cs || !state.models.length) return;
+  const m = state.models.find((x) => x.id === cs.value) || state.models[0];
+  const inTok = Number($("calcIn").value || 0), outTok = Number($("calcOut").value || 0);
+  const usd = (inTok / 1e6) * m.input_per_1m + (outTok / 1e6) * m.output_per_1m;
+  const vnd = usd * (state.usd_rate || 26000);
+  $("calcResult").textContent = `≈ $${usd.toFixed(5)} (~${Math.round(vnd).toLocaleString("vi-VN")}đ) · Input $${m.input_per_1m}/1M · Output $${m.output_per_1m}/1M`;
+}
+async function loadModelsView() {
+  if (!state.models.length) await loadModels();
+  renderModelsCatalog();
+}
+$("mdlFilter").addEventListener("change", (e) => { mdlFilter = e.target.value; renderModelsCatalog(); });
+$("mdlSort").addEventListener("change", (e) => { mdlSort = e.target.value; renderModelsCatalog(); });
+$("mdlSearch").addEventListener("input", (e) => { mdlSearch = e.target.value; renderModelsCatalog(); });
+$("calcModel").addEventListener("change", updateCalc);
+$("calcIn").addEventListener("input", updateCalc);
+$("calcOut").addEventListener("input", updateCalc);
+
+// ---------- Profile ----------
+async function loadProfile() {
+  try {
+    const d = await api("/api/me/profile");
+    $("profNameInput").value = d.user.name || "";
+    $("profEmail").value = d.user.email;
+    $("profBalance").textContent = fmtVnd(d.user.balance_vnd) + ` ($${d.user.balance_usd})`;
+    $("profTopup").textContent = fmtVnd(d.stats.total_topup_vnd) + ` · ${d.stats.total_topup_count} giao dịch`;
+    $("profReqs").textContent = fmtNum(d.stats.total_requests);
+    $("profKeys").textContent = d.stats.active_keys;
+    $("profCreated").textContent = fmtTime(d.user.created_at);
+    const s = await api("/api/me/sessions");
+    const body = $("sessionsBody");
+    if (!s.sessions.length) body.innerHTML = `<tr><td colspan="4" class="empty-cell">Không có phiên đăng nhập khác.</td></tr>`;
+    else body.innerHTML = s.sessions.map((x) => `<tr><td class="mono" style="font-size:11.5px">${esc((x.user_agent || "—").slice(0, 60))}</td><td class="mono">${esc(x.ip || "—")}</td><td class="mono">${fmtTime(x.created_at)}</td><td><button class="btn btn-danger-outline btn-xs" data-revoke-sess="${x.id}">Thu hồi</button></td></tr>`).join("");
+    body.querySelectorAll("[data-revoke-sess]").forEach((b) => b.addEventListener("click", async () => {
+      try { await api(`/api/me/sessions/${b.dataset.revokeSess}`, { method: "DELETE" }); toast("Đã thu hồi phiên"); loadProfile(); } catch (e) { toast(e.message); }
+    }));
+  } catch (e) { toast(e.message); }
+}
+$("saveProfileBtn").addEventListener("click", async () => {
+  try { await api("/api/me", { method: "PATCH", body: JSON.stringify({ name: $("profNameInput").value.trim() }) }); toast("Đã lưu hồ sơ"); loadProfile(); } catch (e) { toast(e.message); }
+});
+$("savePwBtn").addEventListener("click", async () => {
+  const np = $("profEmail2").value, np2 = $("profEmail3").value, cur = $("profCurPw").value;
+  if (np !== np2) return toast("Mật khẩu nhập lại không khớp");
+  try { await api("/api/me/password", { method: "POST", body: JSON.stringify({ current_password: cur, new_password: np }) }); toast("Đã đổi mật khẩu"); $("profEmail2").value = $("profEmail3").value = $("profCurPw").value = ""; } catch (e) { toast(e.message); }
+});
+
+// ---------- Settings ----------
+async function loadSettings() {
+  if (!state.models.length) await loadModels();
+  $("setName").value = state.user?.name || "";
+  $("setDefaultModel").innerHTML = state.models.map((m) => `<option value="${esc(m.id)}">${esc(m.id)}</option>`).join("");
+  if (state.user?.default_model) $("setDefaultModel").value = state.user.default_model;
+  $("setTheme").value = localStorage.getItem("nw_theme") || "dark";
+  $("setMarkup").textContent = `x${state.markup || 2}`;
+}
+$("saveSettingsBtn").addEventListener("click", async () => {
+  try {
+    await api("/api/me", { method: "PATCH", body: JSON.stringify({ name: $("setName").value.trim(), default_model: $("setDefaultModel").value }) });
+    const theme = $("setTheme").value; localStorage.setItem("nw_theme", theme);
+    document.documentElement.dataset.theme = theme;
+    if (theme === "light") document.body.style.filter = "invert(.92) hue-rotate(180deg)";
+    else document.body.style.filter = "";
+    toast("Đã lưu cài đặt");
+  } catch (e) { toast(e.message); }
+});

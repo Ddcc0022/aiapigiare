@@ -1,0 +1,18 @@
+{
+  "name": "neonwhale-reseller",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Neon Whale — API reseller gateway (tráo key) theo đặc tả MeoAI Reseller",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": { "node": ">=18" },
+  "dependencies": {
+    "dotenv": "^16.4.5",
+    "express": "^4.21.2",
+    "express-rate-limit": "^7.4.1",
+    "helmet": "^8.0.0",
+    "sql.js": "^1.13.0"
+  }
+}

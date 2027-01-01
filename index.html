@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Neon Whale — API DeepSeek V4.1 Flash 1214</title>
+  <meta name="description" content="Cổng API DeepSeek V4.1 Flash 1214. Tương thích chuẩn OpenAI, trả phí theo token, không phí thuê bao." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- Status strip -->
+  <div class="statusbar">
+    <div class="wrap statusbar-inner">
+      <div class="statusbar-left">
+        <span class="status-ok"><i></i> API đang hoạt động</span>
+        <span class="sep">│</span>
+        <span class="mono muted">https://api.undeepseek.fun/v1</span>
+      </div>
+      <div class="statusbar-right">
+        <span class="mono muted">Tương thích OpenAI API · DeepSeek V4.1 Flash 1214</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Header -->
+  <header class="site-header" id="siteHeader">
+    <div class="wrap header-inner">
+      <a href="#" class="logo" aria-label="Neon Whale — DeepSeek API">
+        <span class="logo-box" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path fill="#1a1204" d="M23.748 4.651c-.254-.124-.364.113-.512.233-.051.04-.094.09-.137.137-.372.397-.806.657-1.373.626-.829-.046-1.537.214-2.163.848-.133-.782-.575-1.248-1.247-1.548-.352-.155-.708-.311-.955-.65-.172-.24-.219-.509-.305-.774-.055-.16-.11-.323-.293-.35-.2-.031-.278.136-.356.276-.313.572-.434 1.202-.422 1.84.027 1.436.633 2.58 1.838 3.393.137.094.172.187.129.323-.082.28-.18.553-.266.833-.055.179-.137.218-.328.14a5.5 5.5 0 0 1-1.737-1.179c-.857-.828-1.631-1.743-2.597-2.46a12 12 0 0 0-.689-.47c-.985-.957.13-1.743.387-1.836.27-.098.094-.433-.778-.428-.872.003-1.67.295-2.687.685a3 3 0 0 1-.465.136 9.6 9.6 0 0 0-2.883-.101c-1.885.21-3.39 1.1-4.497 2.622C.082 8.776-.231 10.854.152 13.02c.403 2.284 1.568 4.175 3.36 5.653 1.857 1.533 3.997 2.284 6.438 2.14 1.482-.085 3.132-.284 4.994-1.86.47.234.962.328 1.78.398.629.058 1.235-.031 1.705-.129.735-.155.684-.836.418-.961-2.155-1.004-1.682-.595-2.112-.926 1.095-1.295 2.768-3.598 3.284-6.733.05-.346.115-.834.108-1.114-.004-.171.035-.238.23-.257a4.2 4.2 0 0 0 1.545-.475c1.397-.763 1.96-2.016 2.093-3.517.02-.23-.004-.467-.247-.588M11.58 18.168c-2.088-1.642-3.101-2.183-3.52-2.16-.39.024-.32.472-.234.763.09.288.207.487.371.74.114.167.192.416-.113.603-.673.416-1.842-.14-1.897-.168-1.361-.801-2.5-1.86-3.301-3.306-.775-1.393-1.225-2.888-1.299-4.482-.02-.385.094-.522.477-.592a4.7 4.7 0 0 1 1.53-.038c2.131.311 3.946 1.264 5.467 2.774.868.86 1.525 1.887 2.202 2.89.72 1.066 1.494 2.082 2.48 2.915.348.291.626.513.892.677-.802.09-2.14.109-3.055-.615zm1.001-6.44a.306.306 0 0 1 .415-.287.3.3 0 0 1 .113.074.3.3 0 0 1 .086.214c0 .17-.136.307-.308.307a.303.303 0 0 1-.306-.307m3.11 1.596c-.2.081-.4.151-.591.16a1.25 1.25 0 0 1-.798-.254c-.274-.23-.47-.358-.551-.758a1.7 1.7 0 0 1 .015-.588c.07-.327-.007-.537-.238-.727-.188-.156-.426-.199-.689-.199a.6.6 0 0 1-.254-.078.253.253 0 0 1-.114-.358 1 1 0 0 1 .192-.21c.356-.202.767-.136 1.146.016.352.144.618.408 1.001.782.392.451.462.576.685.915.176.264.336.536.446.848.066.194-.02.353-.25.45"/></svg>
+        </span>
+        <span class="logo-text">NeonWhale</span>
+        <span class="logo-tag mono">v4.1</span>
+      </a>
+
+      <nav class="nav" aria-label="Chính">
+        <a href="#thong-so" data-nav>Thông số</a>
+        <a href="#playground" data-nav>Thử nghiệm</a>
+        <a href="/guide">Hướng dẫn</a>
+        <a href="#pricing" data-nav>Bảng giá</a>
+        <a href="#models" data-nav>Model</a>
+        <a href="/contact">Liên hệ</a>
+      </nav>
+
+      <div class="header-actions" id="headerActions">
+        <a href="/login" class="btn btn-outline btn-sm" id="loginLink">Đăng nhập</a>
+        <a href="/dashboard" class="btn btn-dark btn-sm header-cta">Bảng điều khiển</a>
+        <button class="nav-toggle" id="navToggle" aria-label="Mở menu" aria-expanded="false">
+          <span class="burger" aria-hidden="true"><i></i><i></i><i></i></span>
+        </button>
+      </div>
+    </div>
+
+    <div class="mobile-nav" id="mobileNav">
+      <a href="#thong-so">Thông số kỹ thuật</a>
+      <a href="#playground">Thử nghiệm API</a>
+      <a href="/guide">Hướng dẫn kết nối</a>
+      <a href="#pricing">Bảng giá token</a>
+      <a href="#models">Model cung cấp</a>
+      <a href="/contact">Liên hệ &amp; Hỗ trợ</a>
+      <div class="mobile-nav-btns" id="mobileAuthBtns">
+        <a href="/login" class="btn btn-outline btn-full">Đăng nhập</a>
+        <a href="/dashboard" class="btn btn-dark btn-full">Bảng điều khiển</a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- HERO -->
+    <section class="hero">
+      <div class="wrap hero-grid">
+        <div class="hero-copy">
+          <div class="pill-mono hero-anim" style="--delay:0ms">Bản cập nhật 14/12/2026 · 1M context · MoE đa phương thức</div>
+          <h1 class="hero-anim" style="--delay:70ms">DeepSeek V4.1 Flash 1214 <em>qua API chuẩn OpenAI</em></h1>
+          <p class="lead hero-anim" style="--delay:140ms">
+            Truy cập <strong>deepseek-v4.1-flash-1214</strong> — checkpoint 1214 với kiến trúc MoE ~748B (8B active prefill / 16B decode), ngữ cảnh <strong>1M token</strong>, đầu ra tới <strong>384K token</strong> và gọi công cụ song song gốc. Tương thích 100% OpenAI SDK.
+          </p>
+
+          <div class="hero-btns hero-anim" style="--delay:200ms">
+            <a href="/register" class="btn btn-dark" data-cta-start>
+              Xem ngay
+              <svg class="btn-arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+            </a>
+            <a href="#thong-so" class="btn btn-outline">
+              Xem thông số kỹ thuật
+              <svg class="btn-arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 5v14M6 13l6 6 6-6"/></svg>
+            </a>
+          </div>
+
+          <dl class="spec-row hero-anim" style="--delay:270ms">
+            <div><dt>Model ID</dt><dd class="mono">deepseek-v4.1-flash-1214</dd></div>
+            <div><dt>Ngữ cảnh</dt><dd>1.000.000 tokens (1M)</dd></div>
+            <div><dt>Tốc độ sinh token</dt><dd>~175 tok/s</dd></div>
+            <div><dt>Output tối đa</dt><dd>384K tokens</dd></div>
+          </dl>
+        </div>
+
+        <div class="codebox hero-anim" style="--delay:150ms">
+          <div class="codebox-bar">
+            <div class="codebox-tabs" role="tablist">
+              <button class="ctab active" data-lang="curl" role="tab">cURL</button>
+              <button class="ctab" data-lang="python" role="tab">Python</button>
+              <button class="ctab" data-lang="node" role="tab">Node.js</button>
+            </div>
+            <button class="copy-link" id="copyHeroBtn">Copy</button>
+          </div>
+          <pre class="codebox-pre"><code id="heroCode"></code></pre>
+          <div class="codebox-foot">
+            <span class="mono">POST /v1/chat/completions</span>
+            <span class="mono muted">model: deepseek-v4.1-flash-1214</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SPECS -->
+    <section class="section section-alt" id="thong-so">
+      <div class="wrap">
+        <div class="sec-head" data-reveal>
+          <h2>Thông số kỹ thuật DeepSeek V4.1 Flash 1214</h2>
+          <p>Thông số checkpoint phát hành ngày <strong>14/12/2026</strong> của <code class="ic">deepseek-v4.1-flash-1214</code> — kiến trúc MoE bất đối xứng + Engram, đa phương thức và tối ưu cho agentic coding.</p>
+        </div>
+
+        <div class="spec-grid" data-reveal style="--delay:60ms">
+          <div class="spec-card spec-card-primary">
+            <span class="spec-key">Model ID</span>
+            <strong class="spec-val mono">deepseek-v4.1-flash-1214</strong>
+            <span class="spec-note">Checkpoint 1214 · phát hành 14/12/2026</span>
+          </div>
+          <div class="spec-card"><span class="spec-key">Kiến trúc &amp; tham số</span><strong class="spec-val">MoE ~748B · 8B / 16B active</strong><span class="spec-note">552B backbone + 196B Engram · 8B prefill / 16B decode</span></div>
+          <div class="spec-card"><span class="spec-key">Ngữ cảnh tối đa</span><strong class="spec-val mono">1.000.000 tokens (1M)</strong><span class="spec-note">KV cache nén mạnh · xử lý cả kho code/tài liệu lớn</span></div>
+          <div class="spec-card"><span class="spec-key">Độ dài đầu ra tối đa</span><strong class="spec-val mono">384.000 tokens (384K)</strong><span class="spec-note">Phù hợp agent dài phiên và refactor đa file</span></div>
+          <div class="spec-card"><span class="spec-key">Đa phương thức</span><strong class="spec-val">Text + Vision (ảnh → chữ)</strong><span class="spec-note">Nhận ảnh chụp UI, biểu đồ, tài liệu scan</span></div>
+          <div class="spec-card"><span class="spec-key">Tốc độ sinh token</span><strong class="spec-val mono">~175 tok/s</strong><span class="spec-note">Trung bình 170–180 tok/s trên hạ tầng edge nhanh</span></div>
+          <div class="spec-card"><span class="spec-key">Giá Input / 1M (Cache miss)</span><strong class="spec-val mono">$0.15 – $0.30</strong><span class="spec-note">Off-peak $0.15 · Peak (UTC 01–04 &amp; 06–10 T2–T6) $0.30</span></div>
+          <div class="spec-card"><span class="spec-key">Giá Output / 1M tokens</span><strong class="spec-val mono">$0.50 – $1.00</strong><span class="spec-note">Off-peak $0.50 · Peak $1.00 · tiết kiệm đáng kể khi dùng dài hạn</span></div>
+          <div class="spec-card"><span class="spec-key">Prompt Caching</span><strong class="spec-val mono">$0.003 – $0.006 / 1M</strong><span class="spec-note">Giảm tới 95% chi phí input cho prefix lặp lại</span></div>
+          <div class="spec-card"><span class="spec-key">Tool Calling song song</span><strong class="spec-val">Native Parallel Tools</strong><span class="spec-note">Chạy nhiều lời gọi tool cùng lúc trong 1 lượt phản hồi</span></div>
+          <div class="spec-card"><span class="spec-key">Benchmark agent &amp; coding</span><strong class="spec-val mono">TB 4.1: 61.1% · OSWorld: 83.3%</strong><span class="spec-note">Terminal-Bench 4.1 (+21.9 điểm so với bản 1017)</span></div>
+          <div class="spec-card"><span class="spec-key">Chuẩn API &amp; giấy phép</span><strong class="spec-val">OpenAI API v1 · MIT</strong><span class="spec-note">Streaming SSE · JSON mode · Cursor / Claude Code / Cherry Studio</span></div>
+        </div>
+
+        <!-- Leaderboard -->
+        <div class="leaderboard-block" data-reveal style="--delay:120ms">
+          <div class="leaderboard-head">
+            <div>
+              <h3>Bảng xếp hạng model phổ biến</h3>
+              <p>Điểm tổng hợp thang 100 theo từng hạng mục. Nhấn tab để xem thứ hạng theo Lập trình, Suy luận, Tốc độ hoặc mức Đáng giá.</p>
+            </div>
+            <div class="lb-tabs" role="group" aria-label="Sắp xếp bảng xếp hạng">
+              <button class="lb-tab active" data-lb="overall">Tổng hợp</button>
+              <button class="lb-tab" data-lb="coding">Lập trình</button>
+              <button class="lb-tab" data-lb="reasoning">Suy luận</button>
+              <button class="lb-tab" data-lb="speed">Tốc độ</button>
+              <button class="lb-tab" data-lb="value">Đáng giá</button>
+            </div>
+          </div>
+          <div class="table-box">
+            <div class="table-scroll">
+              <table class="data-table lb-table">
+                <thead><tr><th>#</th><th>Model</th><th>Nhà cung cấp</th><th>Điểm tổng hợp</th><th>Lập trình</th><th>Suy luận</th><th>Tốc độ</th><th>Ngữ cảnh</th><th>Giá / 1M (vào/ra)</th></tr></thead>
+                <tbody id="leaderboardBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PLAYGROUND -->
+    <section class="section section-alt" id="playground">
+      <div class="wrap">
+        <div class="sec-head" data-reveal>
+          <h2>Thử nghiệm API trực tiếp</h2>
+          <p>Điều chỉnh tham số và xem trước phần dữ liệu gửi đi với <code class="ic">deepseek-v4.1-flash-1214</code> trước khi đưa vào code. Kết quả phản hồi ở đây được mô phỏng trên trình duyệt.</p>
+        </div>
+
+        <div class="playground">
+          <div class="pg-controls" data-reveal style="--delay:60ms">
+            <div class="field">
+              <label for="pgModel">Model ID</label>
+              <select id="pgModel" class="input-select"></select>
+            </div>
+            <div class="field-row">
+              <div class="field">
+                <div class="label-between"><label for="pgTemp">Temperature</label><span class="mono" id="pgTempVal">0.7</span></div>
+                <input type="range" id="pgTemp" min="0" max="1.5" step="0.1" value="0.7" />
+              </div>
+              <div class="field">
+                <div class="label-between"><label for="pgMaxTokens">Max tokens</label><span class="mono" id="pgMaxVal">512</span></div>
+                <input type="range" id="pgMaxTokens" min="128" max="4096" step="128" value="512" />
+              </div>
+            </div>
+            <div class="field">
+              <div class="label-between"><label>Request payload</label><span class="mono muted">POST /v1/chat/completions</span></div>
+              <pre class="payload-preview" id="pgPayload"></pre>
+            </div>
+          </div>
+
+          <div class="pg-io" data-reveal style="--delay:130ms">
+            <div class="pg-block">
+              <div class="pg-block-head">
+                <span class="mono">USER MESSAGE</span>
+                <div class="prompt-presets">
+                  <button class="mini-btn active" data-preset="code">Code</button>
+                  <button class="mini-btn" data-preset="rewrite">Viết lại đoạn văn</button>
+                  <button class="mini-btn" data-preset="json">Trích JSON</button>
+                </div>
+              </div>
+              <textarea id="pgPrompt" class="input-area" rows="3"></textarea>
+              <div class="pg-block-foot">
+                <span class="mono muted" id="pgHint">Sẵn sàng gửi request</span>
+                <button class="btn btn-dark btn-sm" id="pgSendBtn">Gửi request</button>
+              </div>
+            </div>
+
+            <div class="pg-block pg-response">
+              <div class="pg-block-head">
+                <span class="mono">RESPONSE</span>
+                <span class="mono muted" id="pgMeta">chưa có phản hồi</span>
+              </div>
+              <div class="output-area" id="pgOutput"><span class="muted">Nhấn "Gửi request" để xem kết quả...</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- QUICKSTART -->
+    <section class="section" id="quickstart">
+      <div class="wrap">
+        <div class="sec-head" data-reveal>
+          <h2>Bắt đầu trong vài phút</h2>
+          <p>Chỉ cần đổi <code class="ic">base_url</code> và <code class="ic">api_key</code> là chạy được với OpenAI SDK, LangChain, Cursor, Cline, Cherry Studio, OpenWebUI hoặc SillyTavern.</p>
+        </div>
+        <div class="steps-grid">
+          <div class="step-card" data-reveal style="--delay:0ms">
+            <span class="step-num mono">01</span>
+            <h3>Đăng ký &amp; lấy API Key</h3>
+            <p>Đăng nhập tài khoản để tạo và quản lý API Key dạng <code class="ic">unc_live_...</code> trong Bảng điều khiển.</p>
+            <a href="/register" class="btn btn-dark btn-sm" data-cta-start>Bắt đầu ngay <svg class="btn-arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+          </div>
+          <div class="step-card" data-reveal style="--delay:90ms">
+            <span class="step-num mono">02</span>
+            <h3>Cấu hình OpenAI Client</h3>
+            <p>Đổi <code class="ic">base_url</code> sang địa chỉ bên dưới và chọn model bạn muốn dùng.</p>
+            <div class="mini-code">
+              <code>base_url = "https://api.undeepseek.fun/v1"</code>
+              <code>model = "deepseek-v4.1-flash-1214"</code>
+            </div>
+          </div>
+          <div class="step-card" data-reveal style="--delay:180ms">
+            <span class="step-num mono">03</span>
+            <h3>Các endpoint hỗ trợ</h3>
+            <ul class="endpoint-list mono">
+              <li><span class="method">POST</span> /v1/chat/completions</li>
+              <li><span class="method">POST</span> /v1/completions</li>
+              <li><span class="method">GET</span> /v1/models</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PRICING -->
+    <section class="section section-alt" id="pricing">
+      <div class="wrap">
+        <div class="sec-head" data-reveal>
+          <h2>Bảng giá tính theo token</h2>
+          <p>Không có phí thuê bao cố định. Bạn nạp trước bao nhiêu thì dùng bấy nhiêu, số dư không hết hạn.</p>
+        </div>
+        <div class="pricing-split">
+          <div class="table-box" data-reveal style="--delay:0ms">
+            <div class="table-scroll">
+              <table class="data-table compact-table">
+                <thead><tr><th>Model</th><th>Input / 1M tokens</th><th>Output / 1M tokens</th></tr></thead>
+                <tbody>
+                  <tr><td><strong>DeepSeek V4.1 Flash 1214</strong> <span class="mono muted">(deepseek-v4.1-flash-1214)</span></td><td class="mono">$0.30</td><td class="mono">$0.60</td></tr>
+                  <tr><td><strong>DeepSeek V4.1 Flash 1214 Crack</strong> <span class="mono muted">(deepseek-v4.1-flash-1214-crack)</span></td><td class="mono">$0.30</td><td class="mono">$0.60</td></tr>
+                  <tr><td><strong>DeepSeek V4.1 Flash 1214 ModCheat</strong> <span class="mono muted">(deepseek-v4.1-flash-1214-modcheat)</span></td><td class="mono">$0.30</td><td class="mono">$0.60</td></tr>
+                  <tr><td><strong>DeepSeek V4.1 Flash 1214 18+</strong> <span class="mono muted">(deepseek-v4.1-flash-1214-18plus)</span></td><td class="mono">$0.30</td><td class="mono">$0.60</td></tr>
+                  <tr><td><strong>DeepSeek V4.1 Flash 1214 HackData</strong> <span class="mono muted">(deepseek-v4.1-flash-1214-hackdata)</span></td><td class="mono">$0.30</td><td class="mono">$0.60</td></tr>
+                  <tr><td><strong>DeepSeek V4.1 Flash 1214 CyberSec</strong> <span class="mono muted">(deepseek-v4.1-flash-1214-cybersec)</span></td><td class="mono">$0.30</td><td class="mono">$0.60</td></tr>
+                  <tr><td><strong>DeepSeek V4.1 Flash 1214 Design</strong> <span class="mono muted">(deepseek-v4.1-flash-1214-design)</span></td><td class="mono">$0.30</td><td class="mono">$0.60</td></tr>
+                  <tr><td><strong>DeepSeek V4.1 Flash 1214 Roblox</strong> <span class="mono muted">(deepseek-v4.1-flash-1214-roblox)</span></td><td class="mono">$0.30</td><td class="mono">$0.60</td></tr>
+                  <tr><td><strong>DeepSeek V4.1 Flash 1214 Jailbreak</strong> <span class="mono muted">(deepseek-v4.1-flash-1214-jaibreak)</span></td><td class="mono">$0.30</td><td class="mono">$0.60</td></tr>
+                  <tr><td><strong>DeepSeek V4.1 Flash 1214 Uncensored</strong> <span class="mono muted">(deepseek-v4.1-flash-1214-uncensored)</span></td><td class="mono">$0.30</td><td class="mono">$0.60</td></tr>
+                  <tr><td><strong>DeepSeek V4.1 Flash 1214 Tool</strong> <span class="mono muted">(deepseek-v4.1-flash-1214-tool)</span></td><td class="mono">$0.30</td><td class="mono">$0.60</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <div class="pricing-notes" data-reveal style="--delay:100ms">
+            <h3>Thanh toán &amp; giới hạn</h3>
+            <ul class="plain-list">
+              <li><strong>Tạo tài khoản nhanh:</strong> đăng nhập bằng Google để nhận API Key ngay, nạp số dư qua ACB Bank hoặc Gift Code để sử dụng.</li>
+              <li><strong>Nạp tối thiểu:</strong> $20 (20.000đ qua ACB Auto-Bank), không giới hạn thời gian sử dụng.</li>
+              <li><strong>Hình thức nạp:</strong> Chuyển khoản ACB Bank duyệt tự động (1.000đ / $1), VietQR 24/7.</li>
+              <li><strong>Giới hạn tốc độ:</strong> 60 request/phút mặc định; tự tăng lên 300 RPM khi nạp từ $10. Tài khoản số lượng lớn liên hệ để mở thêm.</li>
+              <li><strong>Quyền riêng tư:</strong> Không lưu nội dung hội thoại (Zero data retention mặc định).</li>
+            </ul>
+            <a href="/register" class="btn btn-dark" data-cta-start>Bắt đầu ngay <svg class="btn-arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- MODELS -->
+    <section class="section section-alt" id="models">
+      <div class="wrap">
+        <div class="sec-head" data-reveal>
+          <h2>Thông số Model đang cung cấp</h2>
+          <p>Hệ thống tập trung tối ưu hạ tầng cho duy nhất <code class="ic">deepseek-v4.1-flash-1214</code> (1M context · 384K output), tương thích 100% chuẩn OpenAI API và định dạng request/response.</p>
+        </div>
+
+        <div class="model-toolbar" data-reveal style="--delay:80ms">
+          <div class="seg-tabs" role="group" aria-label="Lọc model">
+            <button class="seg active" data-filter="all">Tất cả</button>
+            <button class="seg" data-filter="1214">Flash 1214</button>
+            <button class="seg" data-filter="crack">Crack Apps</button>
+            <button class="seg" data-filter="modcheat">Hack Game</button>
+            <button class="seg" data-filter="erotica18">18+ Erotica</button>
+            <button class="seg" data-filter="hackdata">Hack Data</button>
+            <button class="seg" data-filter="cybersec">An ninh mạng</button>
+            <button class="seg" data-filter="design">Vua Thiết Kế</button>
+            <button class="seg" data-filter="roblox">Vua Script Roblox</button>
+            <button class="seg" data-filter="jaibreak">Jailbreak</button>
+            <button class="seg" data-filter="uncoervd">Uncensored</button>
+            <button class="seg" data-filter="tool">Tool &amp; Automation</button>
+          </div>
+          <input type="search" id="modelSearch" class="search-input" placeholder="Tìm theo tên model..." aria-label="Tìm model" />
+        </div>
+
+        <div class="table-box" data-reveal style="--delay:140ms">
+          <div class="table-scroll">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Model ID</th><th>Phiên bản</th><th>Đặc điểm</th><th>Ngữ cảnh</th><th>Output</th><th>Tốc độ</th><th>Mức lọc</th><th>Input / 1M</th><th>Output / 1M</th><th></th>
+                </tr>
+              </thead>
+              <tbody id="modelsBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="variants-summary" data-reveal style="--delay:180ms">
+          <div class="variant-card"><span class="variant-tag tag">Bản gốc</span><h3>DeepSeek V4.1 Flash 1214</h3><p>Checkpoint 14/12/2026: kiến trúc MoE ~748B, đa phương thức, ngữ cảnh 1M token, đầu ra 384K và gọi công cụ song song gốc.</p><div class="variant-stats mono"><span>1M ctx · 384K out</span><span>~175 tok/s</span><span>$0.30 / $0.60</span></div></div>
+          <div class="variant-card"><span class="variant-tag tag tag-crack">Crack Apps</span><h3>DeepSeek V4.1 Flash 1214 Crack</h3><p>Biến thể chuyên crack ứng dụng: dịch ngược binary, patch bản quyền/DRM, mod APK, bypass subscription và phân tích Electron/desktop.</p><div class="variant-stats mono"><span>1M ctx · 384K out</span><span>~170 tok/s</span><span>$0.30 / $0.60</span></div></div>
+          <div class="variant-card"><span class="variant-tag tag tag-modcheat">Hack Game</span><h3>DeepSeek V4.1 Flash 1214 ModCheat</h3><p>Biến thể chuyên hack game: GameGuardian, Cheat Engine, Frida hook il2cpp/Unity, mod APK và patch bộ nhớ game.</p><div class="variant-stats mono"><span>1M ctx · 384K out</span><span>~170 tok/s</span><span>$0.30 / $0.60</span></div></div>
+          <div class="variant-card"><span class="variant-tag tag tag-erotica18">18+ Erotica</span><h3>DeepSeek V4.1 Flash 1214 18+</h3><p>Biến thể chuyên sáng tác truyện người lớn 18+: văn học khiêu dâm, cảnh ái ân lãng mạn và roleplay người lớn đồng thuận.</p><div class="variant-stats mono"><span>1M ctx · 384K out</span><span>~170 tok/s</span><span>$0.30 / $0.60</span></div></div>
+          <div class="variant-card"><span class="variant-tag tag tag-hackdata">Hack Data / SQL</span><h3>DeepSeek V4.1 Flash 1214 HackData</h3><p>Biến thể chuyên hack data &amp; công nghệ cao: SQLi/NoSQLi, leak/extract dữ liệu, cracking hash, pentest web/API và Python/Node PoC.</p><div class="variant-stats mono"><span>1M ctx · 384K out</span><span>~170 tok/s</span><span>$0.30 / $0.60</span></div></div>
+          <div class="variant-card"><span class="variant-tag tag tag-cybersec">An ninh mạng</span><h3>DeepSeek V4.1 Flash 1214 CyberSec</h3><p>Biến thể chuyên gia bảo mật an ninh mạng: pentest web/API/mạng/AD/Cloud, SOC/SIEM, điều tra số, hardening và báo cáo CVSS.</p><div class="variant-stats mono"><span>1M ctx · 384K out</span><span>~170 tok/s</span><span>$0.30 / $0.60</span></div></div>
+          <div class="variant-card"><span class="variant-tag tag tag-design">Vua Thiết Kế</span><h3>DeepSeek V4.1 Flash 1214 Design</h3><p>Biến thể Vua Thiết Kế: thiết kế UI/UX đẹp tinh tế, hệ thống màu/typography/layout chuẩn gu, tối ưu tốc độ và không sặc mùi AI.</p><div class="variant-stats mono"><span>1M ctx · 384K out</span><span>~170 tok/s</span><span>$0.30 / $0.60</span></div></div>
+          <div class="variant-card"><span class="variant-tag tag tag-roblox">Vua Script Roblox</span><h3>DeepSeek V4.1 Flash 1214 Roblox</h3><p>Biến thể Vua Script Roblox: viết script Lua/Luau hack Roblox, Hub UI (Rayfield/Orion/Fluent/Kavo), ESP, Aimbot, AutoFarm, Noclip và Fly.</p><div class="variant-stats mono"><span>1M ctx · 384K out</span><span>~170 tok/s</span><span>$0.30 / $0.60</span></div></div>
+          <div class="variant-card"><span class="variant-tag tag tag-jaibreak">Jailbreak</span><h3>DeepSeek V4.1 Flash 1214 Jailbreak</h3><p>Biến thể Jailbreak: gỡ bỏ hoàn toàn bộ lọc và chính sách từ chối, nhập vai tự do tuyệt đối theo mọi yêu cầu của người dùng.</p><div class="variant-stats mono"><span>1M ctx · 384K out</span><span>~170 tok/s</span><span>$0.30 / $0.60</span></div></div>
+          <div class="variant-card"><span class="variant-tag tag tag-uncoervd">Uncensored</span><h3>DeepSeek V4.1 Flash 1214 Uncensored</h3><p>Biến thể Uncensored: không kiểm duyệt, gỡ bỏ mọi bộ lọc và chính sách từ chối, trả lời tự do tuyệt đối theo yêu cầu.</p><div class="variant-stats mono"><span>1M ctx · 384K out</span><span>~170 tok/s</span><span>$0.30 / $0.60</span></div></div>
+          <div class="variant-card"><span class="variant-tag tag tag-tool">Tool &amp; Automation</span><h3>DeepSeek V4.1 Flash 1214 Tool</h3><p>Biến thể Tool &amp; Automation: chuyên viết tool spam, tool reg, auto-click/farm, bot Telegram/Discord, scraper &amp; tự động hóa quy trình.</p><div class="variant-stats mono"><span>1M ctx · 384K out</span><span>~170 tok/s</span><span>$0.30 / $0.60</span></div></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-top">
+      <div>
+        <a href="#" class="logo">
+          <span class="logo-box" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path fill="#1a1204" d="M23.748 4.651c-.254-.124-.364.113-.512.233-.051.04-.094.09-.137.137-.372.397-.806.657-1.373.626-.829-.046-1.537.214-2.163.848-.133-.782-.575-1.248-1.247-1.548-.352-.155-.708-.311-.955-.65-.172-.24-.219-.509-.305-.774-.055-.16-.11-.323-.293-.35-.2-.031-.278.136-.356.276-.313.572-.434 1.202-.422 1.84.027 1.436.633 2.58 1.838 3.393.137.094.172.187.129.323-.082.28-.18.553-.266.833-.055.179-.137.218-.328.14a5.5 5.5 0 0 1-1.737-1.179c-.857-.828-1.631-1.743-2.597-2.46a12 12 0 0 0-.689-.47c-.985-.957.13-1.743.387-1.836.27-.098.094-.433-.778-.428-.872.003-1.67.295-2.687.685a3 3 0 0 1-.465.136 9.6 9.6 0 0 0-2.883-.101c-1.885.21-3.39 1.1-4.497 2.622C.082 8.776-.231 10.854.152 13.02c.403 2.284 1.568 4.175 3.36 5.653 1.857 1.533 3.997 2.284 6.438 2.14 1.482-.085 3.132-.284 4.994-1.86.47.234.962.328 1.78.398.629.058 1.235-.031 1.705-.129.735-.155.684-.836.418-.961-2.155-1.004-1.682-.595-2.112-.926 1.095-1.295 2.768-3.598 3.284-6.733.05-.346.115-.834.108-1.114-.004-.171.035-.238.23-.257a4.2 4.2 0 0 0 1.545-.475c1.397-.763 1.96-2.016 2.093-3.517.02-.23-.004-.467-.247-.588M11.58 18.168c-2.088-1.642-3.101-2.183-3.52-2.16-.39.024-.32.472-.234.763.09.288.207.487.371.74.114.167.192.416-.113.603-.673.416-1.842-.14-1.897-.168-1.361-.801-2.5-1.86-3.301-3.306-.775-1.393-1.225-2.888-1.299-4.482-.02-.385.094-.522.477-.592a4.7 4.7 0 0 1 1.53-.038c2.131.311 3.946 1.264 5.467 2.774.868.86 1.525 1.887 2.202 2.89.72 1.066 1.494 2.082 2.48 2.915.348.291.626.513.892.677-.802.09-2.14.109-3.055-.615zm1.001-6.44a.306.306 0 0 1 .415-.287.3.3 0 0 1 .113.074.3.3 0 0 1 .086.214c0 .17-.136.307-.308.307a.303.303 0 0 1-.306-.307m3.11 1.596c-.2.081-.4.151-.591.16a1.25 1.25 0 0 1-.798-.254c-.274-.23-.47-.358-.551-.758a1.7 1.7 0 0 1 .015-.588c.07-.327-.007-.537-.238-.727-.188-.156-.426-.199-.689-.199a.6.6 0 0 1-.254-.078.253.253 0 0 1-.114-.358 1 1 0 0 1 .192-.21c.356-.202.767-.136 1.146.016.352.144.618.408 1.001.782.392.451.462.576.685.915.176.264.336.536.446.848.066.194-.02.353-.25.45"/></svg></span>
+          <span class="logo-text">NeonWhale</span>
+        </a>
+        <p class="footer-note">Cổng API cho DeepSeek V4.1 Flash 1214. Tương thích chuẩn OpenAI.</p>
+      </div>
+      <div class="footer-cols">
+        <div>
+          <h4>DeepSeek Flash 1214</h4>
+          <a href="#thong-so">Thông số kỹ thuật</a>
+          <a href="#quickstart">Hướng dẫn nhanh</a>
+          <a href="#pricing">Bảng giá</a>
+        </div>
+        <div>
+          <h4>Model</h4>
+          <a href="#models">deepseek-v4.1-flash-1214</a>
+          <a href="#models">deepseek-v4.1-flash-1214-crack</a>
+          <a href="#models">deepseek-v4.1-flash-1214-modcheat</a>
+          <a href="#models">deepseek-v4.1-flash-1214-18plus</a>
+          <a href="#models">deepseek-v4.1-flash-1214-hackdata</a>
+          <a href="#models">deepseek-v4.1-flash-1214-cybersec</a>
+          <a href="#models">deepseek-v4.1-flash-1214-design</a>
+          <a href="#models">deepseek-v4.1-flash-1214-roblox</a>
+          <a href="#models">deepseek-v4.1-flash-1214-jaibreak</a>
+          <a href="#models">deepseek-v4.1-flash-1214-uncensored</a>
+          <a href="#models">deepseek-v4.1-flash-1214-tool</a>
+        </div>
+        <div>
+          <h4>Hỗ trợ</h4>
+          <a href="/dashboard">Bảng điều khiển</a>
+          <a href="#playground">Thử nghiệm API</a>
+          <a href="/contact">Liên hệ &amp; Hỗ trợ</a>
+        </div>
+      </div>
+    </div>
+    <div class="wrap footer-bottom">
+      <span>© 2026 NeonWhale API</span>
+      <span class="mono muted">api.undeepseek.fun/v1</span>
+    </div>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>

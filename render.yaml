@@ -1,0 +1,53 @@
+# ============================================================
+# Render Blueprint — deploy NeonWhale miễn phí (free web service)
+# Cách dùng: đẩy code lên GitHub -> Render -> New > Blueprint -> chọn repo này
+# ============================================================
+services:
+  - type: web
+    name: aiapigiare
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: PORT
+        value: 3000
+      - key: DEMO_MODE
+        value: "0"
+      - key: MEOAI_API_KEY
+        sync: false          # nhập key gốc meoai.top trong Dashboard Render
+      - key: MEOAI_BASE_URL
+        value: https://api.meoai.top/v1
+      - key: MARKUP_MULTIPLIER
+        value: "2.0"
+      - key: MIN_BALANCE_VND
+        value: "500"
+      - key: WEBHOOK_SECRET
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+      - key: KEY_PREFIX
+        value: aigiare_sk_
+      - key: USD_RATE
+        value: "26000"
+      - key: BANK_ID
+        value: "970416"
+      - key: BANK_ACCOUNT
+        value: "21616047"
+      - key: BANK_NAME
+        value: ACB
+      - key: ACCOUNT_NAME
+        value: NEON WHALE API
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
+      - key: GOOGLE_REDIRECT_URI
+        value: https://aiapigiare.onrender.com/api/auth/google/callback
+      - key: PUBLIC_BASE_URL
+        value: https://aiapigiare.onrender.com
+      - key: GMAIL_ONLY
+        value: "0"
+      - key: ADMIN_EMAIL
+        sync: false

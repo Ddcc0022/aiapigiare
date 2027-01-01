@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hướng dẫn kết nối API AI — Neon Whale API</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="subpage.css" />
+</head>
+<body>
+  <header class="site-header scrolled">
+    <div class="wrap header-inner">
+      <a href="/" class="logo"><span class="logo-box" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path fill="#1a1204" d="M23.748 4.651c-.254-.124-.364.113-.512.233-.051.04-.094.09-.137.137-.372.397-.806.657-1.373.626-.829-.046-1.537.214-2.163.848-.133-.782-.575-1.248-1.247-1.548-.352-.155-.708-.311-.955-.65-.172-.24-.219-.509-.305-.774-.055-.16-.11-.323-.293-.35-.2-.031-.278.136-.356.276-.313.572-.434 1.202-.422 1.84.027 1.436.633 2.58 1.838 3.393.137.094.172.187.129.323-.082.28-.18.553-.266.833-.055.179-.137.218-.328.14a5.5 5.5 0 0 1-1.737-1.179c-.857-.828-1.631-1.743-2.597-2.46a12 12 0 0 0-.689-.47c-.985-.957.13-1.743.387-1.836.27-.098.094-.433-.778-.428-.872.003-1.67.295-2.687.685a3 3 0 0 1-.465.136 9.6 9.6 0 0 0-2.883-.101c-1.885.21-3.39 1.1-4.497 2.622C.082 8.776-.231 10.854.152 13.02c.403 2.284 1.568 4.175 3.36 5.653 1.857 1.533 3.997 2.284 6.438 2.14 1.482-.085 3.132-.284 4.994-1.86.47.234.962.328 1.78.398.629.058 1.235-.031 1.705-.129.735-.155.684-.836.418-.961-2.155-1.004-1.682-.595-2.112-.926 1.095-1.295 2.768-3.598 3.284-6.733.05-.346.115-.834.108-1.114-.004-.171.035-.238.23-.257a4.2 4.2 0 0 0 1.545-.475c1.397-.763 1.96-2.016 2.093-3.517.02-.23-.004-.467-.247-.588M11.58 18.168c-2.088-1.642-3.101-2.183-3.52-2.16-.39.024-.32.472-.234.763.09.288.207.487.371.74.114.167.192.416-.113.603-.673.416-1.842-.14-1.897-.168-1.361-.801-2.5-1.86-3.301-3.306-.775-1.393-1.225-2.888-1.299-4.482-.02-.385.094-.522.477-.592a4.7 4.7 0 0 1 1.53-.038c2.131.311 3.946 1.264 5.467 2.774.868.86 1.525 1.887 2.202 2.89.72 1.066 1.494 2.082 2.48 2.915.348.291.626.513.892.677-.802.09-2.14.109-3.055-.615zm1.001-6.44a.306.306 0 0 1 .415-.287.3.3 0 0 1 .113.074.3.3 0 0 1 .086.214c0 .17-.136.307-.308.307a.303.303 0 0 1-.306-.307m3.11 1.596c-.2.081-.4.151-.591.16a1.25 1.25 0 0 1-.798-.254c-.274-.23-.47-.358-.551-.758a1.7 1.7 0 0 1 .015-.588c.07-.327-.007-.537-.238-.727-.188-.156-.426-.199-.689-.199a.6.6 0 0 1-.254-.078.253.253 0 0 1-.114-.358 1 1 0 0 1 .192-.21c.356-.202.767-.136 1.146.016.352.144.618.408 1.001.782.392.451.462.576.685.915.176.264.336.536.446.848.066.194-.02.353-.25.45"/></svg></span><span class="logo-text">NeonWhale</span><span class="logo-tag mono">v4.1</span></a>
+      <nav class="nav">
+        <a href="/#thong-so">Thông số</a>
+        <a href="/#pricing">Bảng giá</a>
+        <a href="/#models">Model</a>
+        <a href="/guide" class="active">Hướng dẫn</a>
+        <a href="/contact">Liên hệ</a>
+      </nav>
+      <div class="header-actions"><a href="/dashboard" class="btn btn-dark btn-sm">Bảng điều khiển</a></div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="sub-hero" data-reveal>
+      <span class="hero-pill">Tài liệu hướng dẫn · OpenAI-Compatible API</span>
+      <h1>Hướng dẫn kết nối API AI với DeepSeek Harmess</h1>
+      <p>Kết nối ứng dụng <strong>DeepSeek Harmess</strong> (và mọi client chuẩn OpenAI API) với cổng tốc độ cao <strong>NeonWhale</strong> chỉ trong 3 bước.</p>
+    </section>
+
+    <section class="card" data-reveal>
+      <h2 class="card-title">1. Thông tin kết nối</h2>
+      <p class="card-sub">Sao chép Base URL / Endpoint và chọn Model ID bên dưới:</p>
+      <div class="kv-row">
+        <div><span class="muted" style="font-size:12px;font-weight:600">Base URL (dùng cho OpenAI SDK)</span><br /><code>https://api.undeepseek.fun/v1</code></div>
+        <button type="button" class="btn btn-outline btn-sm" data-copy="https://api.undeepseek.fun/v1">Copy Base URL</button>
+      </div>
+      <div class="kv-row">
+        <div><span class="muted" style="font-size:12px;font-weight:600">Chat Completions (full path)</span><br /><code>https://api.undeepseek.fun/v1/chat/completions</code></div>
+        <button type="button" class="btn btn-outline btn-sm" data-copy="https://api.undeepseek.fun/v1/chat/completions">Copy Endpoint</button>
+      </div>
+      <div style="margin-top:12px">
+        <span class="muted" style="font-size:12.5px;font-weight:600">Danh sách Model ID hỗ trợ (bấm để sao chép):</span>
+        <div class="model-pill-list">
+          <button type="button" class="model-pill-btn" data-copy="deepseek-v4.1-flash-1214">deepseek-v4.1-flash-1214</button>
+          <button type="button" class="model-pill-btn" data-copy="deepseek-v4.1-flash-1214-jaibreak">deepseek-v4.1-flash-1214-jaibreak</button>
+          <button type="button" class="model-pill-btn" data-copy="deepseek-v4.1-flash-1214-uncensored">deepseek-v4.1-flash-1214-uncensored</button>
+          <button type="button" class="model-pill-btn" data-copy="deepseek-v4.1-flash-1214-tool">deepseek-v4.1-flash-1214-tool</button>
+          <button type="button" class="model-pill-btn" data-copy="deepseek-v4.1-flash-1214-crack">deepseek-v4.1-flash-1214-crack</button>
+          <button type="button" class="model-pill-btn" data-copy="deepseek-v4.1-flash-1214-modcheat">deepseek-v4.1-flash-1214-modcheat</button>
+          <button type="button" class="model-pill-btn" data-copy="deepseek-v4.1-flash-1214-18plus">deepseek-v4.1-flash-1214-18plus</button>
+          <button type="button" class="model-pill-btn" data-copy="deepseek-v4.1-flash-1214-hackdata">deepseek-v4.1-flash-1214-hackdata</button>
+          <button type="button" class="model-pill-btn" data-copy="deepseek-v4.1-flash-1214-cybersec">deepseek-v4.1-flash-1214-cybersec</button>
+          <button type="button" class="model-pill-btn" data-copy="deepseek-v4.1-flash-1214-design">deepseek-v4.1-flash-1214-design</button>
+          <button type="button" class="model-pill-btn" data-copy="deepseek-v4.1-flash-1214-roblox">deepseek-v4.1-flash-1214-roblox</button>
+          <button type="button" class="model-pill-btn" data-copy="claude-opus-5.6">claude-opus-5.6</button>
+          <button type="button" class="model-pill-btn" data-copy="claude-sonnet-5.6">claude-sonnet-5.6</button>
+          <button type="button" class="model-pill-btn" data-copy="claude-fable-5.2">claude-fable-5.2</button>
+          <button type="button" class="model-pill-btn" data-copy="claude-haiku-5.5">claude-haiku-5.5</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="card" data-reveal>
+      <h2 class="card-title">2. Các bước cài đặt trong DeepSeek Harmess</h2>
+      <p class="card-sub">Thực hiện lần lượt 3 bước sau để kết nối thành công:</p>
+      <div class="guide-step-list">
+        <div class="guide-step">
+          <span class="guide-step-num">Bước 1</span>
+          <h3>Lấy API Key</h3>
+          <p>Đăng nhập vào <a href="/dashboard" style="color:var(--amber)">Bảng điều khiển → API Keys</a>, bấm <strong>+ Tạo API Key mới</strong> và sao chép khóa dạng <code>unc_live_...</code>. Đảm bảo tài khoản có số dư khả dụng (nạp qua ACB Bank hoặc Gift Code).</p>
+        </div>
+        <div class="guide-step">
+          <span class="guide-step-num">Bước 2</span>
+          <h3>Cấu hình API trong DeepSeek Harmess</h3>
+          <p>Mở ứng dụng <strong>DeepSeek Harmess</strong> → <strong>Cài đặt → API / Custom Provider (OpenAI-Compatible)</strong> và điền:</p>
+          <ul>
+            <li><strong>API Base URL / Host:</strong> <code>https://api.undeepseek.fun/v1</code></li>
+            <li><strong>API Key:</strong> dán khóa <code>unc_live_...</code> vừa tạo</li>
+            <li><strong>Model Name:</strong> điền <code>deepseek-v4.1-flash-1214</code> hoặc biến thể bạn muốn</li>
+          </ul>
+        </div>
+        <div class="guide-step">
+          <span class="guide-step-num">Bước 3</span>
+          <h3>Kiểm tra kết nối &amp; sử dụng</h3>
+          <p>Bấm <strong>Kiểm tra kết nối (Test / Fetch Models)</strong> để lấy danh sách model, sau đó lưu lại và bắt đầu chat. Hệ thống hỗ trợ streaming SSE siêu tốc.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="card" data-reveal>
+      <h2 class="card-title">3. Kiểm tra nhanh bằng cURL / Python</h2>
+      <p class="card-sub">Dùng đoạn lệnh sau nếu bạn muốn test nhanh API Key từ terminal:</p>
+      <pre class="guide-code">curl https://api.undeepseek.fun/v1/chat/completions \
+  -H "Authorization: Bearer unc_live_..." \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "deepseek-v4.1-flash-1214",
+    "messages": [{"role": "user", "content": "Xin chào!"}],
+    "stream": true
+  }'</pre>
+      <pre class="guide-code" style="margin-top:10px">from openai import OpenAI
+
+client = OpenAI(base_url="https://api.undeepseek.fun/v1", api_key="unc_live_...")
+res = client.chat.completions.create(
+    model="deepseek-v4.1-flash-1214",
+    messages=[{"role": "user", "content": "Xin chào!"}],
+)</pre>
+    </section>
+  </main>
+
+  <footer class="c-footer">
+    <div class="wrap c-footer-inner">
+      <span>© 2026 NeonWhale API · DeepSeek V4.1 Flash 1214</span>
+      <div class="c-footer-links">
+        <a href="/">Trang chủ</a><a href="/dashboard">Bảng điều khiển</a><a href="/contact">Liên hệ</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    document.querySelectorAll("[data-copy]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        try {
+          await navigator.clipboard.writeText(btn.dataset.copy);
+          const old = btn.textContent;
+          btn.textContent = "Đã copy!";
+          btn.classList.add("copied");
+          setTimeout(() => { btn.textContent = old; btn.classList.remove("copied"); }, 1400);
+        } catch {}
+      });
+    });
+  </script>
+</body>
+</html>
