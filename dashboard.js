@@ -45,7 +45,7 @@ function switchView(view) {
   $("pageSubtitle").textContent = VIEW_META[view].sub;
   if (view === "overview") loadOverview();
   if (view === "models") loadModelsView();
-  if (view === "keys") renderKeysTable();
+  if (view === "keys") { renderKeysTable(); loadOverview(); }
   if (view === "topup") loadTopup();
   if (view === "logs") loadLogs();
   if (view === "docs") renderDocs();
@@ -184,22 +184,56 @@ function renderDocsModels() {
 }
 
 // ---------- Keys ----------
+let keySearch = "";
+let revealedKeys = new Set(); // id key đang hiện đầy đủ
+function maskKey(v) {
+  const s = String(v || "");
+  if (s.length <= 18) return s;
+  return s.slice(0, 12) + "••••••••••" + s.slice(-4);
+}
 function renderKeysTable() {
   const body = $("keysBody"); if (!body) return;
-  const keys = state.overview?.keys || [];
-  if (!keys.length) { body.innerHTML = `<tr><td colspan="6" class="empty-cell">Chưa có API Key. Bấm "+ Tạo API Key mới".</td></tr>`; return; }
-  body.innerHTML = keys.map((k) => `<tr>
-    <td class="mono">${k.id}</td>
-    <td>${esc(k.name)}</td>
-    <td><div style="display:flex;gap:6px;align-items:center"><code class="mono" style="font-size:12px;color:var(--amber)">${esc(k.key_value.slice(0, 14))}…${esc(k.key_value.slice(-6))}</code><button class="btn btn-outline btn-xs" data-copy-key="${esc(k.key_value)}">Copy</button></div></td>
-    <td><span class="status-badge status-${k.status === "active" ? "200" : "4xx"}">${k.status === "active" ? "đang bật" : "đã tắt"}</span></td>
-    <td class="mono">${fmtTime(k.created_at)}</td>
-    <td><div class="row-actions">
-      <button class="btn btn-outline btn-xs" data-toggle-key="${k.id}" data-cur="${k.status}">${k.status === "active" ? "Tắt" : "Bật"}</button>
-      <button class="btn btn-danger-outline btn-xs" data-del-key="${k.id}">Xoá</button>
-    </div></td>
-  </tr>`).join("");
-  body.querySelectorAll("[data-copy-key]").forEach((b) => b.addEventListener("click", () => { navigator.clipboard.writeText(b.dataset.copyKey).catch(() => {}); toast("Đã sao chép API Key"); }));
+  let keys = (state.overview?.keys || []).slice().sort((a, b) => b.id - a.id);
+  if (keySearch) keys = keys.filter((k) => String(k.name).toLowerCase().includes(keySearch.toLowerCase()) || String(k.key_value).includes(keySearch));
+  const cnt = $("keysCountLabel"); if (cnt) cnt.textContent = `(${(state.overview?.keys || []).length})`;
+  if (!keys.length) { body.innerHTML = `<tr><td colspan="5" class="empty-cell">Chưa có API Key. Bấm "+ Tạo API Key" bên trên.</td></tr>`; return; }
+  body.innerHTML = keys.map((k) => {
+    const shown = revealedKeys.has(k.id);
+    return `<tr>
+      <td><strong>${esc(k.name)}</strong></td>
+      <td>
+        <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+          <code class="mono" style="font-size:12px;color:var(--amber)">${esc(shown ? k.key_value : maskKey(k.key_value))}</code>
+          <button class="btn btn-outline btn-xs" data-reveal-key="${k.id}" title="Hiện/ẩn">${shown ? "Ẩn" : "Xem"}</button>
+          <button class="btn btn-outline btn-xs" data-copy-key="${esc(k.key_value)}">Copy</button>
+        </div>
+      </td>
+      <td class="mono">${fmtTime(k.created_at)}</td>
+      <td><span class="status-badge status-${k.status === "active" ? "200" : "4xx"}">${k.status === "active" ? "Đang bật" : "Đã tắt"}</span></td>
+      <td><div class="row-actions">
+        <button class="btn btn-outline btn-xs" data-rename-key="${k.id}" data-name="${esc(k.name)}">Đổi tên</button>
+        <button class="btn btn-outline btn-xs" data-toggle-key="${k.id}" data-cur="${k.status}">${k.status === "active" ? "Tắt" : "Bật"}</button>
+        <button class="btn btn-danger-outline btn-xs" data-del-key="${k.id}">Xoá</button>
+      </div></td>
+    </tr>`;
+  }).join("");
+  body.querySelectorAll("[data-reveal-key]").forEach((b) => b.addEventListener("click", () => {
+    const id = Number(b.dataset.revealKey);
+    if (revealedKeys.has(id)) revealedKeys.delete(id); else revealedKeys.add(id);
+    renderKeysTable();
+  }));
+  body.querySelectorAll("[data-copy-key]").forEach((b) => b.addEventListener("click", async () => {
+    try { await navigator.clipboard.writeText(b.dataset.copyKey); toast("Đã sao chép API Key"); } catch { toast("Không sao chép được"); }
+  }));
+  body.querySelectorAll("[data-rename-key]").forEach((b) => b.addEventListener("click", async () => {
+    const id = Number(b.dataset.renameKey);
+    const name = prompt("Tên mới cho key:", b.dataset.name || "");
+    if (name === null) return;
+    try {
+      await api(`/api/keys/${id}`, { method: "PATCH", body: JSON.stringify({ name: name.trim() }) });
+      await loadOverview(); renderKeysTable(); toast("Đã đổi tên key");
+    } catch (e) { toast(e.message); }
+  }));
   body.querySelectorAll("[data-toggle-key]").forEach((b) => b.addEventListener("click", async () => {
     const next = b.dataset.cur === "active" ? "disabled" : "active";
     try { await api(`/api/keys/${b.dataset.toggleKey}`, { method: "PATCH", body: JSON.stringify({ status: next }) }); await loadOverview(); renderKeysTable(); toast(next === "active" ? "Đã bật key" : "Đã tắt key"); } catch (e) { toast(e.message); }
@@ -209,15 +243,41 @@ function renderKeysTable() {
     try { await api(`/api/keys/${b.dataset.delKey}`, { method: "DELETE" }); await loadOverview(); renderKeysTable(); toast("Đã xoá key"); } catch (e) { toast(e.message); }
   }));
 }
-$("createKeyBtn").addEventListener("click", async () => {
-  const name = prompt("Đặt tên cho key (VD: Bot Telegram, Đồ án...):", "Key mới");
-  if (name === null) return;
+const keySearchInput = $("keySearchInput");
+if (keySearchInput) keySearchInput.addEventListener("input", (e) => { keySearch = e.target.value.trim(); renderKeysTable(); });
+
+async function createKeyFromForm() {
+  const nameEl = $("newKeyName");
+  const name = (nameEl?.value || "").trim() || "Key mới";
+  const btn = $("createKeySubmit");
+  if (btn) { btn.disabled = true; btn.textContent = "Đang tạo..."; }
   try {
-    const r = await api("/api/keys/create", { method: "POST", body: JSON.stringify({ name: name.trim() || "Key mới" }) });
+    const r = await api("/api/keys/create", { method: "POST", body: JSON.stringify({ name }) });
+    const keyValue = r.key.key_value;
+    // Hiện key vừa tạo ngay trong form (có nút Copy)
+    const box = $("keyCreatedBox");
+    if (box) { box.style.display = ""; $("newKeyValue").textContent = keyValue; }
+    if (nameEl) nameEl.value = "";
+    revealedKeys.add(r.key.id);
+    try { await navigator.clipboard.writeText(keyValue); toast("Đã tạo key + tự copy vào clipboard"); }
+    catch { toast("Đã tạo key — bấm Copy để lấy key"); }
     await loadOverview(); renderKeysTable();
-    toast(`Đã tạo key: ${r.key.key_value.slice(0, 18)}…`);
-    try { await navigator.clipboard.writeText(r.key.key_value); toast("Key đã được copy vào clipboard"); } catch {}
   } catch (e) { toast(e.message); }
+  finally { if (btn) { btn.disabled = false; btn.textContent = "+ Tạo API Key"; } }
+}
+$("createKeySubmit")?.addEventListener("click", createKeyFromForm);
+$("newKeyName")?.addEventListener("keydown", (e) => { if (e.key === "Enter") createKeyFromForm(); });
+$("copyNewKey")?.addEventListener("click", async () => {
+  const v = $("newKeyValue")?.textContent || "";
+  try { await navigator.clipboard.writeText(v); toast("Đã sao chép key"); } catch { toast("Không sao chép được"); }
+});
+$("openCreateKeyToggle")?.addEventListener("click", () => {
+  const panel = $("createKeyPanel");
+  const formBox = $("createKeyPanel");
+  const btns = formBox?.querySelectorAll(".field-row, #keyCreatedBox");
+  const hidden = formBox?.classList.toggle("collapsed");
+  if (btns) btns.forEach((b) => (b.style.display = hidden ? "none" : ""));
+  $("openCreateKeyToggle").textContent = hidden ? "Mở" : "Đóng";
 });
 
 // ---------- Topup ----------

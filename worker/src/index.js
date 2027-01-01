@@ -475,9 +475,13 @@ async function apiRoutes(req, env, db, url, path, method, C) {
     const id = Number(p.split("/").pop());
     const k = await db.getKey(id);
     if (!k || k.user_id !== user.id) return RETURN_JSON({ error: "Không tìm thấy key" }, 404);
-    k.status = (await safeJson()).status === "active" ? "active" : "disabled";
+    const b = await safeJson();
+    // Đổi tên key
+    if (typeof b.name === "string" && b.name.trim()) k.name = b.name.trim().slice(0, 60);
+    // Bật/tắt trạng thái
+    if (typeof b.status === "string") k.status = b.status === "active" ? "active" : "disabled";
     await db.putKey(k);
-    return RETURN_JSON({ ok: true, status: k.status });
+    return RETURN_JSON({ ok: true, key: k });
   }
   if (p.startsWith("/api/keys/") && method === "DELETE" && user) {
     const id = Number(p.split("/").pop());
