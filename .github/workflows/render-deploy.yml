@@ -1,0 +1,112 @@
+name: Deploy to Render (auto)
+
+# Khi push lên master -> tự tạo/cập nhật web service aiapigiare trên Render.
+# Cần SECRET: RENDER_API_KEY (Render Dashboard -> Account Settings -> API Keys)
+# và RENDER_OWNER_ID (Render Dashboard URL: /u/<ownerId> hoặc lấy qua API /owners)
+
+on:
+  push:
+    branches: [ master ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Create or update Render web service
+        env:
+          RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
+          RENDER_OWNER_ID: ${{ secrets.RENDER_OWNER_ID }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          if [ -z "${RENDER_API_KEY:-}" ]; then
+            echo "::error::Thieu secret RENDER_API_KEY";
+            exit 1
+          fi
+          API="https://api.render.com/v1"
+          H_AUTH="Authorization: Bearer $RENDER_API_KEY"
+          H_JSON="Content-Type: application/json"
+
+          # Tìm service theo tên aiapigiare
+          OWNERS=$(curl -sS -H "$H_AUTH" "$API/owners")
+          if [ -z "${RENDER_OWNER_ID:-}" ]; then
+            RENDER_OWNER_ID=$(echo "$OWNERS" | python3 -c "import sys,json;d=json.load(sys.stdin);print(d[0]['owner']['id'] if d else '')")
+          fi
+          echo "Owner: $RENDER_OWNER_ID"
+
+          SVC_ID=$(curl -sS -H "$H_AUTH" "$API/services?ownerId=$RENDER_OWNER_ID&limit=100" \
+            | python3 -c "
+import sys,json
+d=json.load(sys.stdin)
+for x in d:
+  s=x.get('service',{})
+  if s.get('name')=='aiapigiare':
+    print(s.get('id')); break
+")
+          echo "Service hiện có: ${SVC_ID:-none}"
+
+          if [ -z "$SVC_ID" ]; then
+            echo "-> Tạo mới service aiapigiare..."
+            BODY=$(python3 - <<EOF
+import json
+print(json.dumps({
+  "type": "web_service",
+  "name": "aiapigiare",
+  "ownerId": "$RENDER_OWNER_ID",
+  "repo": "https://github.com/$GH_REPO",
+  "branch": "master",
+  "autoDeploy": "yes",
+  "envVars": [
+    {"key":"PORT","value":"3000"},
+    {"key":"DEMO_MODE","value":"0"},
+    {"key":"MEOAI_API_KEY","value":""},
+    {"key":"MEOAI_BASE_URL","value":"https://api.meoai.top/v1"},
+    {"key":"MARKUP_MULTIPLIER","value":"2.0"},
+    {"key":"MIN_BALANCE_VND","value":"500"},
+    {"key":"WEBHOOK_SECRET","sync":False},
+    {"key":"JWT_SECRET","generateValue":True},
+    {"key":"KEY_PREFIX","value":"aigiare_sk_"},
+    {"key":"USD_RATE","value":"26000"},
+    {"key":"BANK_ID","value":"970416"},
+    {"key":"BANK_ACCOUNT","value":"21616047"},
+    {"key":"BANK_NAME","value":"ACB"},
+    {"key":"ACCOUNT_NAME","value":"NEON WHALE API"},
+    {"key":"PUBLIC_BASE_URL","value":"https://aiapigiare.onrender.com"},
+    {"key":"GOOGLE_REDIRECT_URI","value":"https://aiapigiare.onrender.com/api/auth/google/callback"}
+  ],
+  "serviceDetails": {
+    "runtime": "docker",
+    "dockerfilePath": "./Dockerfile",
+    "plan": "free",
+    "region": "singapore",
+    "healthCheckPath": "/health",
+    "env": "docker"
+  },
+  "rootDir": "./"
+}))
+EOF
+            )
+            RESP=$(curl -sS -X POST -H "$H_AUTH" -H "$H_JSON" -d "$BODY" "$API/services")
+            echo "$RESP" | head -c 800; echo
+            SVC_ID=$(echo "$RESP" | python3 -c "import sys,json;print(json.load(sys.stdin).get('id',''))")
+          fi
+          echo "SERVICE_ID=$SVC_ID" >> $GITHUB_ENV
+          echo "https://dashboard.render.com/web/$SVC_ID"
+
+      - name: Trigger deploy
+        if: env.SERVICE_ID != ''
+        env:
+          RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
+        run: |
+          set -euo pipefail
+          curl -sS -X POST -H "Authorization: Bearer $RENDER_API_KEY" -H "Content-Type: application/json" \
+            -d '{"clearCache":"do_not_clear"}' "https://api.render.com/v1/services/$SERVICE_ID/deploys" | head -c 400
+          echo
+          echo "Đã kích hoạt deploy. URL: https://aiapigiare.onrender.com (đợi 2-3 phút build)"
