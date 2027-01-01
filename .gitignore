@@ -10,3 +10,5 @@ _body.json
 _pagescfg.json
 wrangler.tmp.jsonc
 wrangler.pages.jsonc
+
+_ocr.ps1
