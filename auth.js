@@ -2,7 +2,7 @@
 (function () {
   const errBox = document.getElementById("authError");
   const OAUTH_ERRORS = {
-    google_not_configured: "Đăng nhập bằng Google hiện đã tắt. Vui lòng dùng Gmail và bấm Quên mật khẩu nếu bạn từng đăng nhập bằng Google.",
+    google_not_configured: "Đăng nhập Google chưa được cấu hình. Chủ web cần tạo OAuth Client ID (Google Cloud Console) rồi thêm GOOGLE_CLIENT_ID + GOOGLE_CLIENT_SECRET (xem HUONG-DAN-GOOGLE-OAUTH.md). Trong lúc chờ, dùng form Gmail + mật khẩu bên dưới.",
     google_cancelled: "Bạn đã hủy đăng nhập bằng Google.",
     google_state_invalid: "Phiên xác thực đã hết hạn. Vui lòng thử lại.",
     google_token_failed: "Không thể xác thực. Vui lòng dùng chức năng Quên mật khẩu để đặt mật khẩu mới.",
@@ -80,4 +80,5 @@
     });
   }
 })();
+
 
