@@ -201,7 +201,9 @@ function renderKeysTable() {
     const shown = revealedKeys.has(k.id);
     const rpm = Number(k.rpm_limit || 0);
     const budget = Number(k.budget_limit_vnd || 0);
+    const spent = Number(k.spent_month_vnd || 0);
     const expOn = !!k.expires_enabled && !!k.expires_at;
+    const pct = budget > 0 ? Math.min(100, Math.round((spent / budget) * 100)) : 0;
     return `<tr>
       <td><strong>${esc(k.name)}</strong></td>
       <td>
@@ -211,8 +213,11 @@ function renderKeysTable() {
           <button class="btn btn-outline btn-xs" data-copy-key="${esc(k.key_value)}">Copy</button>
         </div>
       </td>
-      <td class="mono">${rpm > 0 ? rpm + " RPM" : "<span class='muted'>Không giới hạn</span>"}</td>
-      <td class="mono">${budget > 0 ? fmtVnd(budget) : "<span class='muted'>Không giới hạn</span>"}</td>
+      <td class="mono" style="min-width:160px">
+        <div>${fmtVnd(spent)} / ${budget > 0 ? fmtVnd(budget) : "∞"}</div>
+        ${budget > 0 ? `<div class="mb-track" style="width:120px;margin-top:4px"><span class="mb-fill" style="width:${pct}%"></span></div>` : ""}
+      </td>
+      <td class="mono">${rpm > 0 ? rpm + " RPM" : "<span class='muted'>∞</span>"}</td>
       <td class="mono">${expOn ? fmtTime(k.expires_at) : "<span class='muted'>Không hết hạn</span>"}</td>
       <td class="mono">${fmtTime(k.created_at)}</td>
       <td><span class="status-badge status-${k.status === "active" ? "200" : "4xx"}">${k.status === "active" ? "Đang bật" : "Đã tắt"}</span></td>
@@ -302,14 +307,6 @@ $("newKeyExpiresOn")?.addEventListener("change", (e) => {
 $("copyNewKey")?.addEventListener("click", async () => {
   const v = $("newKeyValue")?.textContent || "";
   try { await navigator.clipboard.writeText(v); toast("Đã sao chép key"); } catch { toast("Không sao chép được"); }
-});
-$("openCreateKeyToggle")?.addEventListener("click", () => {
-  const panel = $("createKeyPanel");
-  const formBox = $("createKeyPanel");
-  const btns = formBox?.querySelectorAll(".field-row, #keyCreatedBox");
-  const hidden = formBox?.classList.toggle("collapsed");
-  if (btns) btns.forEach((b) => (b.style.display = hidden ? "none" : ""));
-  $("openCreateKeyToggle").textContent = hidden ? "Mở" : "Đóng";
 });
 
 // ---------- Topup ----------

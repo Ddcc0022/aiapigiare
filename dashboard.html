@@ -111,10 +111,7 @@
       <section class="view" id="view-keys">
         <!-- Form tạo key (giống meoai) -->
         <div class="panel" id="createKeyPanel">
-          <div class="panel-head">
-            <h3>+ Tạo API Key mới</h3>
-            <button class="btn btn-outline btn-sm" id="openCreateKeyToggle">Đóng</button>
-          </div>
+          <div class="panel-head"><h3>+ Tạo API Key mới</h3></div>
           <div class="field-row" style="align-items:end">
             <div class="field">
               <label for="newKeyName">Tên API Key</label>
@@ -144,7 +141,7 @@
           <div class="key-created" id="keyCreatedBox" style="display:none">
             <div class="kv-row" style="border-color:var(--amber);background:rgba(255,176,32,.08)">
               <div style="min-width:0">
-                <span class="muted" style="font-size:11.5px;font-weight:600">Key đã tạo — copy ngay bây giờ (chỉ hiển thị đầy đủ 1 lần):</span>
+                <span class="muted" style="font-size:12px;font-weight:600">Key đã tạo:</span>
                 <div class="mono" id="newKeyValue" style="color:var(--amber);word-break:break-all;font-size:12.5px;margin-top:4px"></div>
               </div>
               <div style="display:flex;gap:6px;flex-shrink:0">
@@ -163,7 +160,7 @@
           <div class="table-scroll">
             <table class="data-table">
               <thead>
-                <tr><th>Tên</th><th>API Key</th><th>RPM</th><th>Hạn mức tháng</th><th>Hết hạn</th><th>Ngày tạo</th><th>Trạng thái</th><th>Thao tác</th></tr>
+                <tr><th>Tên</th><th>API Key</th><th>Đã dùng / Tối đa</th><th>RPM</th><th>Hết hạn</th><th>Ngày tạo</th><th>Trạng thái</th><th>Thao tác</th></tr>
               </thead>
               <tbody id="keysBody"></tbody>
             </table>
@@ -378,6 +375,7 @@
   <script src="dashboard.js"></script>
 </body>
 </html>
+
 
 
 

@@ -551,10 +551,17 @@ async function apiRoutes(req, env, db, url, path, method, C) {
     const byModel = Object.values(byModelMap).sort((a, b) => b.cost - a.cost).slice(0, 6);
     const recent = logs.slice(-8).reverse();
     const keys = (await db.listKeys()).filter((k) => k.user_id === user.id).sort((a, b) => b.id - a.id);
+    // Tính tiền đã dùng trong tháng hiện tại cho từng key
+    const ym = new Date().toISOString().slice(0, 7);
+    const spentByKey = {};
+    for (const l of logs) {
+      if (String(l.created_at || "").startsWith(ym)) spentByKey[l.api_key_id] = (spentByKey[l.api_key_id] || 0) + Number(l.cost_vnd || 0);
+    }
+    const keysWithSpent = keys.map((k) => ({ ...k, spent_month_vnd: +(spentByKey[k.id] || 0).toFixed(2) }));
     return RETURN_JSON({
       user: { id: user.id, name: user.name || user.email.split("@")[0], email: user.email, balance_vnd: user.balance_vnd, balance_usd: +(Number(user.balance_vnd) / C.USD_RATE).toFixed(2), role: user.role },
       kpi: { requests: logs.length, input_tokens: inp, output_tokens: outp, cache_tokens: ca, cache_hit_rate: inp > 0 ? Math.round((ca / inp) * 1000) / 10 : 0, total_cost_vnd: +cost.toFixed(2) },
-      series: days, byModel, recent, keys,
+      series: days, byModel, recent, keys: keysWithSpent,
     });
   }
 
@@ -720,6 +727,22 @@ async function adminRoutes(req, env, db, url, p, method, user, C, safeJson) {
     const txId = await db.nextId("tx");
     await db.pushArr("txs", { id: txId, tx_ref: `ADMIN_${Date.now()}_${id}`, user_id: id, amount_vnd: amount, description: `Admin ${amount > 0 ? "cộng" : "trừ"} số dư`, created_at: db.nowIso() });
     return RETURN_JSON({ ok: true, balance_vnd: u.balance_vnd });
+  }
+  // Admin tạo API key cho user (khi cần cấp lại key)
+  if (p.startsWith("/api/admin/users/") && p.endsWith("/create-key") && method === "POST") {
+    const id = Number(p.split("/")[4]);
+    const u = await db.getUser(id);
+    if (!u) return RETURN_JSON({ error: "Không tìm thấy user" }, 404);
+    const b = await safeJson();
+    const kid = await db.nextId("k");
+    const key = {
+      id: kid, user_id: id, name: String(b.name || "Key mặc định").slice(0, 60),
+      key_value: C.KEY_PREFIX + randHex(16), status: "active",
+      rpm_limit: Math.max(0, Number(b.rpm_limit || 0)), budget_limit_vnd: Math.max(0, Number(b.budget_limit_vnd || 0)),
+      expires_enabled: false, expires_at: null, created_at: db.nowIso(),
+    };
+    await db.putKey(key);
+    return RETURN_JSON({ ok: true, key });
   }
   if (p.startsWith("/api/admin/users/") && method === "PATCH") {
     const id = Number(p.split("/").pop());
