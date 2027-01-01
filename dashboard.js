@@ -17,7 +17,7 @@ const state = { user: null, overview: null, models: [], chats: [], activeChatId:
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 function fmtNum(n) { return Number(n || 0).toLocaleString("vi-VN"); }
-function fmtVnd(n) { return "₫" + Number(n || 0).toLocaleString("vi-VN", { maximumFractionDigits: 2 }); }
+function fmtVnd(n) { return Math.round(Number(n || 0)).toLocaleString("vi-VN") + "đ"; }
 function fmtTime(iso) {
   if (!iso) return "—";
   const d = new Date(String(iso).replace(" ", "T") + (String(iso).includes("Z") ? "" : "Z"));
@@ -65,17 +65,18 @@ $("balanceChip").addEventListener("click", () => switchView("topup"));
 // ---------- Boot ----------
 (async function boot() {
   try {
-    const s = await fetch("/api/auth/session", { credentials: "same-origin" }).then((r) => r.json());
-    if (!s.authenticated) { location.href = "/login"; return; }
-    state.user = s.user;
-    $("userName").textContent = s.user.name;
-    $("userAvatar").textContent = (s.user.name || "U").charAt(0).toUpperCase();
+    // 1 request duy nhất: /api/overview đã trả user + kpi + keys → nhanh hơn 2x
     const d = await api("/api/overview");
     state.overview = d;
+    state.user = d.user;
+    $("userName").textContent = d.user.name || d.user.email;
+    $("userAvatar").textContent = (d.user.name || d.user.email || "U").charAt(0).toUpperCase();
     syncBalance(d.user);
     renderOverview();
-    loadModels();
     renderKeysTable();
+    loadModels(); // chạy song song, không chặn render
+    const adm = document.getElementById("adminLink");
+    if (adm && d.user.role === "admin") adm.style.display = "";
   } catch (e) { toast(e.message); }
 })();
 
@@ -84,7 +85,7 @@ function syncBalance(u) {
   state.user = { ...(state.user || {}), ...u };
   $("balanceChip").textContent = fmtVnd(u.balance_vnd);
   $("kpiBalance").textContent = fmtVnd(u.balance_vnd);
-  $("kpiBalanceUsd").textContent = `$${Number(u.balance_usd || 0).toFixed(2)} · tỷ giá ${Number(state.usd_rate || 26000).toLocaleString("vi-VN")}đ/$`;
+  $("kpiBalanceUsd").textContent = `Quy đổi 1đ = 1đ · ví VNĐ`;
   $("memoText").textContent = `NAP ${u.id}`;
   $("memoText2").textContent = `NAP ${u.id}`;
 }
@@ -480,7 +481,7 @@ async function loadProfile() {
     const d = await api("/api/me/profile");
     $("profNameInput").value = d.user.name || "";
     $("profEmail").value = d.user.email;
-    $("profBalance").textContent = fmtVnd(d.user.balance_vnd) + ` ($${d.user.balance_usd})`;
+    $("profBalance").textContent = fmtVnd(d.user.balance_vnd);
     $("profTopup").textContent = fmtVnd(d.stats.total_topup_vnd) + ` · ${d.stats.total_topup_count} giao dịch`;
     $("profReqs").textContent = fmtNum(d.stats.total_requests);
     $("profKeys").textContent = d.stats.active_keys;
@@ -522,6 +523,7 @@ $("saveSettingsBtn").addEventListener("click", async () => {
     toast("Đã lưu cài đặt");
   } catch (e) { toast(e.message); }
 });
+
 
 
 

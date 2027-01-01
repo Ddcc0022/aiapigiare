@@ -93,6 +93,9 @@ const DEFAULT_MODELS = [
 ];
 
 async function ensureSeed(env, db) {
+  // Nhanh: chỉ đọc 1 key cờ "seeded" trước (1 KV read); nếu đã seed thì bỏ qua toàn bộ
+  const flag = await env.KV.get("seeded");
+  if (flag) return;
   let models = await db.getModels();
   if (!models.length) { models = DEFAULT_MODELS.map((m) => ({ ...m })); await db.putModels(models); }
   // Migration: nếu bảng giá trong KV còn là USD cũ (input < 1) -> đổi sang VND x2 meoai
@@ -128,6 +131,8 @@ async function ensureSeed(env, db) {
     const kid = await db.nextId("k");
     await db.putKey({ id: kid, user_id: id, name: "Key demo", key_value: "aigiare_sk_" + randHex(16), status: "active", created_at: db.nowIso() });
   }
+  // Đặt cờ đã seed để các request sau bỏ qua bước này (nhanh hơn)
+  try { await env.KV.put("seeded", "1"); } catch {}
 }
 
 // ============================================================
@@ -138,10 +143,9 @@ async function handle(req, env, ctx) {
   const path = url.pathname;
   const method = req.method;
   const C = cfg(env);
+  if (path === "/health") return RETURN_JSON({ ok: true, service: "neonwhale", edge: true, db: "kv", ts: Date.now() });
   const db = kvStore(env.KV);
   await ensureSeed(env, db);
-
-  if (path === "/health") return RETURN_JSON({ ok: true, service: "neonwhale", edge: true, db: "kv", ts: Date.now() });
 
   if (path === "/v1/models") {
     const key = getBearer(req);
@@ -339,8 +343,8 @@ async function apiRoutes(req, env, db, url, path, method, C) {
       const params = new URLSearchParams({ client_id: C.GOOGLE_CLIENT_ID, redirect_uri: C.GOOGLE_REDIRECT_URI, response_type: "code", scope: "openid email profile", state, access_type: "online", prompt: "select_account" });
       return Response.redirect(`https://accounts.google.com/o/oauth2/v2/auth?${params.toString()}`, 302);
     }
-    // DEMO: chưa cấu hình OAuth -> tạo user Google giả để thử đăng ký/đăng nhập
-    return Response.redirect(`${C.PUBLIC_BASE_URL}/api/auth/google/callback?demo=1&state=${state}`, 302);
+    // Chưa cấu hình Google OAuth -> báo lỗi, không tự tạo user giả
+    return Response.redirect(`${C.PUBLIC_BASE_URL}/login?error=google_not_configured`, 302);
   }
   if (p === "/api/auth/google/callback") {
     const u = new URL(req.url);
@@ -431,6 +435,10 @@ async function apiRoutes(req, env, db, url, path, method, C) {
 
   // ---- MODELS ----
   if (p === "/api/models") {
+    // Cache 60s ở edge để trang chủ load nhanh (chỉ 1 KV read thay vì mỗi lần)
+    let cached = null;
+    try { cached = await caches.default.match(new Request(url.origin + "/api/models")); } catch {}
+    if (cached) return cached;
     const models = (await db.getModels()).filter((m) => m.active !== 0).sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0));
     const list = models.map((m) => ({
       id: m.id, object: "model", name: m.name || m.id,
@@ -444,7 +452,9 @@ async function apiRoutes(req, env, db, url, path, method, C) {
       // ước tính bình quân coding: 83% cache · 15% input · 2% output
       coding_avg_per_1m: +(0.83 * m.cache_cost_usd + 0.15 * m.input_cost_usd + 0.02 * m.output_cost_usd).toFixed(2),
     }));
-    return RETURN_JSON({ models: list, currency: "VND", markup: C.MARKUP, usd_rate: C.USD_RATE });
+    const resp = RETURN_JSON({ models: list, currency: "VND", markup: C.MARKUP, usd_rate: C.USD_RATE }, 200, { "Cache-Control": "public, max-age=60, s-maxage=60" });
+    try { await caches.default.put(new Request(url.origin + "/api/models"), resp.clone()); } catch {}
+    return resp;
   }
 
   // ---- KEYS ----
@@ -747,6 +757,7 @@ async function adminRoutes(req, env, db, url, p, method, user, C, safeJson) {
     if (typeof b.cache_cost_usd === "number") m.cache_cost_usd = b.cache_cost_usd;
     if (typeof b.description === "string") m.description = b.description.slice(0, 500);
     await db.putModels(models);
+    try { await caches.default.delete(new Request(url.origin + "/api/models")); } catch {}
     return RETURN_JSON({ ok: true });
   }
   return RETURN_JSON({ error: "Not found" }, 404);
@@ -759,4 +770,8 @@ export default {
     catch (e) { return RETURN_JSON({ error: "Server error: " + (e.message || e) }, 500); }
   },
 };
+
+
+
+
 

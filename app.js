@@ -99,16 +99,16 @@ if (heroCodeEl) {
 
 // ---------- Leaderboard ----------
 const LEADERBOARD = [
-  { name: "Copilot Fusion (max)", vendor: "GitHub Copilot", overall: 95, coding: 96, reasoning: 93, speed: 72, value: 62, context: "1M", price: "$5.00 / $20.00" },
-  { name: "Claude Opus 5.6", vendor: "Anthropic", overall: 96, coding: 96, reasoning: 97, speed: 68, value: 58, context: "500K", price: "$5.00 / $25.00" },
-  { name: "Claude Sonnet 5.6", vendor: "Anthropic", overall: 93, coding: 95, reasoning: 92, speed: 82, value: 74, context: "500K", price: "$3.00 / $15.00" },
-  { name: "Claude Fable 5.2", vendor: "Anthropic", overall: 92, coding: 94, reasoning: 93, speed: 74, value: 65, context: "500K", price: "$4.00 / $20.00" },
-  { name: "GPT-6.3 Astra", vendor: "OpenAI", overall: 94, coding: 93, reasoning: 95, speed: 84, value: 65, context: "1M", price: "$4.00 / $18.00" },
-  { name: "DeepSeek V4.1 Flash 1214", vendor: "AIApiGiare / DeepSeek", isDS: true, overall: 91, coding: 91, reasoning: 90, speed: 93, value: 99, context: "1M", price: "$0.15–0.30 / $0.60–1.20" },
-  { name: "Gemini 4 Carbon", vendor: "Google", overall: 93, coding: 91, reasoning: 94, speed: 85, value: 72, context: "2M", price: "$2.00 / $12.00" },
-  { name: "GPT-6.2", vendor: "OpenAI", overall: 91, coding: 92, reasoning: 92, speed: 80, value: 69, context: "1M", price: "$2.50 / $10.00" },
-  { name: "Gemini 4 Neon", vendor: "Google", overall: 90, coding: 88, reasoning: 91, speed: 90, value: 81, context: "2M", price: "$1.00 / $6.00" },
-  { name: "Qwen 3.5 Max", vendor: "Alibaba", overall: 87, coding: 86, reasoning: 88, speed: 82, value: 85, context: "1M", price: "$0.80 / $3.20" },
+  { name: "Copilot Fusion (max)", vendor: "GitHub Copilot", overall: 95, coding: 96, reasoning: 93, speed: 72, value: 62, context: "1M", price: "130.000đ / 520.000đ" },
+  { name: "Claude Opus 5.6", vendor: "Anthropic", overall: 96, coding: 96, reasoning: 97, speed: 68, value: 58, context: "500K", price: "130.000đ / 650.000đ" },
+  { name: "Claude Sonnet 5.6", vendor: "Anthropic", overall: 93, coding: 95, reasoning: 92, speed: 82, value: 74, context: "500K", price: "78.000đ / 390.000đ" },
+  { name: "Claude Fable 5.2", vendor: "Anthropic", overall: 92, coding: 94, reasoning: 93, speed: 74, value: 65, context: "500K", price: "104.000đ / 520.000đ" },
+  { name: "GPT-6.3 Astra", vendor: "OpenAI", overall: 94, coding: 93, reasoning: 95, speed: 84, value: 65, context: "1M", price: "104.000đ / 468.000đ" },
+  { name: "DeepSeek V4.1 Flash 1214", vendor: "AIApiGiare / DeepSeek", isDS: true, overall: 91, coding: 91, reasoning: 90, speed: 93, value: 99, context: "1M", price: "188đ–660đ / 1M" },
+  { name: "Gemini 4 Carbon", vendor: "Google", overall: 93, coding: 91, reasoning: 94, speed: 85, value: 72, context: "2M", price: "52.000đ / 312.000đ" },
+  { name: "GPT-6.2", vendor: "OpenAI", overall: 91, coding: 92, reasoning: 92, speed: 80, value: 69, context: "1M", price: "65.000đ / 260.000đ" },
+  { name: "Gemini 4 Neon", vendor: "Google", overall: 90, coding: 88, reasoning: 91, speed: 90, value: 81, context: "2M", price: "26.000đ / 156.000đ" },
+  { name: "Qwen 3.5 Max", vendor: "Alibaba", overall: 87, coding: 86, reasoning: 88, speed: 82, value: 85, context: "1M", price: "20.800đ / 83.200đ" },
 ];
 const lbBody = document.getElementById("leaderboardBody");
 const lbTabs = document.querySelectorAll(".lb-tab");
@@ -390,7 +390,7 @@ if ("IntersectionObserver" in window) {
     if (!data.authenticated || !data.user) return;
     const u = data.user;
     document.querySelectorAll("[data-cta-start]").forEach((el) => el.setAttribute("href", "/dashboard"));
-    const bal = `$${Number(u.balance_usd || 0).toFixed(2)}`;
+    const bal = Math.round(Number(u.balance_vnd || 0)).toLocaleString("vi-VN") + "đ";
     const loginLink = document.getElementById("loginLink");
     const actions = document.getElementById("headerActions");
     const mobileBtns = document.getElementById("mobileAuthBtns");
@@ -534,6 +534,8 @@ function renderModelsDynamic() {
 document.getElementById("modelSearch")?.addEventListener("input", (e) => {
   if (typeof searchQuery !== "undefined") { searchQuery = e.target.value; renderModelsDynamic(); }
 });
+
+
 
 
 

@@ -4,7 +4,7 @@
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const fmtNum = (n) => Number(n || 0).toLocaleString("vi-VN");
-const fmtVnd = (n) => "₫" + Number(n || 0).toLocaleString("vi-VN", { maximumFractionDigits: 2 });
+const fmtVnd = (n) => Math.round(Number(n || 0)).toLocaleString("vi-VN") + "đ";
 function fmtTime(iso) {
   if (!iso) return "—";
   const d = new Date(String(iso).replace(" ", "T") + (String(iso).includes("Z") ? "" : "Z"));
@@ -267,4 +267,5 @@ async function loadModelsAdmin() {
   } catch (e) { toast(e.message); }
 }
 $("modelsReload").addEventListener("click", loadModelsAdmin);
+
 

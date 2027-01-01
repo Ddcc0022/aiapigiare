@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Đăng nhập — AIApiGiare API</title>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
   <link rel="stylesheet" href="style.css" />
   <link rel="stylesheet" href="auth.css" />
 </head>
@@ -46,7 +46,7 @@
         <div class="field">
           <div class="field-top">
             <label for="password">Mật khẩu</label>
-            <a href="/forgot-password" class="link-accent">Quên mật khẩu?</a>
+            
           </div>
           <div class="input-wrap">
             <input class="input input-pw" id="password" type="password" autocomplete="current-password" placeholder="••••••••" required />
@@ -58,9 +58,9 @@
         <div class="row-between">
           <label class="check-label"><input type="checkbox" id="remember" checked /><span>Ghi nhớ đăng nhập 30 ngày</span></label>
         </div>
-        <div id="loginTurnstile" style="margin:6px 0 12px;display:flex;justify-content:center"></div>
         <button class="btn btn-dark" type="submit" id="submitBtn">Đăng nhập</button>
       </form>
+      <p style="text-align:center;font-size:13px;margin:14px 0 0;color:var(--muted)">Chưa có tài khoản? <a href="/register" style="color:var(--amber);font-weight:600;text-decoration:none">Đăng ký ngay</a></p>
     </section>
 
     <div class="auth-back"><a href="/">← Quay lại trang chủ</a></div>
@@ -69,4 +69,6 @@
   <script src="auth.js"></script>
 </body>
 </html>
+
+
 
