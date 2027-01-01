@@ -686,6 +686,21 @@ async function adminRoutes(req, env, db, url, p, method, user, C, safeJson) {
     await db.putUser(u);
     return RETURN_JSON({ ok: true });
   }
+  // DELETE user (admin): xoá user + keys + sessions + chats của user đó
+  if (p.startsWith("/api/admin/users/") && method === "DELETE") {
+    const id = Number(p.split("/").pop());
+    const u = await db.getUser(id);
+    if (!u) return RETURN_JSON({ error: "Không tìm thấy user" }, 404);
+    await env.KV.delete("u:" + id);
+    await env.KV.delete("email:" + String(u.email || "").toLowerCase());
+    const keys = (await db.listKeys()).filter((k) => k.user_id === id);
+    for (const k of keys) await db.delKey(k);
+    const chats = (await db.listChats()).filter((c) => c.user_id === id);
+    for (const c of chats) await db.delChat(c.id);
+    const sessions = (await db.getArr("sessions")).filter((s) => s.user_id !== id);
+    await db.setArr("sessions", sessions);
+    return RETURN_JSON({ ok: true, deleted: id });
+  }
   if (p === "/api/admin/keys") {
     const users = (await db.listUsers()).reduce((m, u) => (m[u.id] = u, m), {});
     const keys = (await db.listKeys()).sort((a, b) => b.id - a.id).slice(0, 300).map((k) => ({ ...k, email: users[k.user_id]?.email || "—" }));
