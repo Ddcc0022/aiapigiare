@@ -16,10 +16,11 @@
     "BANK_ACCOUNT": "21616047",
     "BANK_NAME": "ACB",
     "ACCOUNT_NAME": "NEON WHALE API",
-    "DEMO_MODE": "1",
+    "DEMO_MODE": "0",
     "PUBLIC_BASE_URL": "https://aiapigiare.pages.dev",
     "GOOGLE_REDIRECT_URI": "https://aiapigiare.pages.dev/api/auth/google/callback",
     "GMAIL_ONLY": "0",
     "ADMIN_EMAIL": "demo@neonwhale.dev"
   }
 }
+
