@@ -1,4 +1,4 @@
-// Auth forms (login/register) — Neon Whale
+﻿// Auth forms (login/register) — AIApiGiare
 (function () {
   const errBox = document.getElementById("authError");
   const OAUTH_ERRORS = {
@@ -80,3 +80,4 @@
     });
   }
 })();
+

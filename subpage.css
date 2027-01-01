@@ -1,4 +1,4 @@
-/* Subpage (guide / contact) — Neon Whale */
+﻿/* Subpage (guide / contact) — AIApiGiare */
 .sub-hero { padding: 44px 0 10px; }
 .sub-hero .hero-pill { display: inline-block; font-family: var(--mono); font-size: 12px; color: var(--cyan); border: 1px dashed rgba(62,230,208,.4); padding: 6px 12px; border-radius: 999px; }
 .sub-hero h1 { margin: 14px 0 10px; font-size: clamp(24px, 3.2vw, 36px); }
@@ -29,3 +29,4 @@
 .c-footer-links { display: flex; gap: 14px; flex-wrap: wrap; }
 .c-footer-links a { color: var(--ink-2); text-decoration: none; }
 .c-footer-links a:hover { color: var(--amber); }
+

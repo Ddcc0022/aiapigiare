@@ -1,4 +1,4 @@
-/* Admin panel — Neon Whale (giao diện tối, monospace) */
+﻿/* Admin panel — AIApiGiare (giao diện tối, monospace) */
 .adm-wrap { display: grid; grid-template-columns: 220px 1fr; min-height: 100vh; }
 .adm-side { border-right: 1px solid var(--line); background: #07090b; padding: 18px 12px; position: sticky; top: 0; height: 100vh; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; }
 .adm-side .adm-badge { display: inline-block; font-size: 10px; font-family: var(--mono); letter-spacing: .08em; text-transform: uppercase; color: #ff5c8a; border: 1px solid rgba(255, 92, 138, .4); border-radius: 6px; padding: 2px 7px; margin-left: 6px; }
@@ -35,3 +35,4 @@
   .adm-grid-2 { grid-template-columns: 1fr; }
   .adm-main { padding: 16px 14px 50px; }
 }
+

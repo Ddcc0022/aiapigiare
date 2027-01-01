@@ -1,5 +1,5 @@
-// ============================================================
-// admin.js — Neon Whale Admin panel
+﻿// ============================================================
+// admin.js — AIApiGiare Admin panel
 // ============================================================
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -267,3 +267,4 @@ async function loadModelsAdmin() {
   } catch (e) { toast(e.message); }
 }
 $("modelsReload").addEventListener("click", loadModelsAdmin);
+

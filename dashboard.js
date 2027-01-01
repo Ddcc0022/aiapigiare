@@ -1,5 +1,5 @@
 ﻿// ============================================================
-// dashboard.js — Neon Whale console (6 tab)
+// dashboard.js — AIApiGiare console (6 tab)
 // ============================================================
 const VIEW_META = {
   overview: { title: "Tổng quan", sub: "Theo dõi mức sử dụng API DeepSeek V4.1 Flash 1214 theo thời gian thực." },
@@ -522,5 +522,6 @@ $("saveSettingsBtn").addEventListener("click", async () => {
     toast("Đã lưu cài đặt");
   } catch (e) { toast(e.message); }
 });
+
 
 

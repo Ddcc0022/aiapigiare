@@ -1,4 +1,4 @@
-/* Auth pages — Neon Whale theme */
+﻿/* Auth pages — AIApiGiare theme */
 body { min-height: 100vh; }
 .auth-wrap { width: min(460px, 92vw); margin: 0 auto; padding: 40px 0 60px; }
 .auth-brand { display: inline-flex; align-items: center; gap: 9px; text-decoration: none; margin-bottom: 22px; font-weight: 800; }
@@ -29,3 +29,4 @@ body { min-height: 100vh; }
 .auth-back { text-align: center; margin-top: 16px; font-size: 13px; }
 .auth-back a { color: var(--muted); text-decoration: none; }
 .auth-back a:hover { color: var(--amber); }
+

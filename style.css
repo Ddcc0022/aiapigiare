@@ -1,5 +1,5 @@
-/* =====================================================================
-   NEON WHALE — Terminal/Amber theme (giao diện mới, khác hoàn toàn bản gốc)
+﻿/* =====================================================================
+   AIAPIGIARE — Terminal/Amber theme (giao diện mới, khác hoàn toàn bản gốc)
    ===================================================================== */
 :root {
   --bg: #0b0d10;
@@ -349,3 +349,4 @@ input[type="range"] { width: 100%; accent-color: var(--amber); }
   .footer-top { flex-direction: column; }
   .field-row { grid-template-columns: 1fr; }
 }
+

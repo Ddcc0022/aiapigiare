@@ -8,7 +8,7 @@ const HERO_CODE = {
   -H "Authorization: Bearer $AIGIARE_API_KEY" \\
   -H "Content-Type: application/json" \\
   -d '{
-    "model": "deepseek-v4.1-flash-1214",
+    "model": "deepseek/deepseek-v4.1-flash-1214",
     "messages": [
       {"role": "user", "content": "Tóm tắt đoạn văn sau trong 3 gạch đầu dòng."}
     ],
@@ -19,11 +19,11 @@ const HERO_CODE = {
 
 client = OpenAI(
     base_url="https://aiapigiare.pages.dev/v1",
-    api_key="unc_live_..."
+    api_key="aigiare_sk_..."
 )
 
 res = client.chat.completions.create(
-    model="deepseek-v4.1-flash-1214",
+    model="deepseek/deepseek-v4.1-flash-1214",
     messages=[
         {"role": "user", "content": "Viết hàm retry HTTP bằng Python."}
     ],
@@ -38,7 +38,7 @@ const client = new OpenAI({
 });
 
 const stream = await client.chat.completions.create({
-  model: "deepseek-v4.1-flash-1214",
+  model: "deepseek/deepseek-v4.1-flash-1214",
   messages: [{ role: "user", content: "Viết đoạn giới thiệu sản phẩm ngắn gọn." }],
   temperature: 0.7,
   stream: true,
@@ -146,7 +146,7 @@ MODELS.sort((x, y) => {
 });
 if (pgModel) {
   pgModel.innerHTML = MODELS.map((m) => `<option value="${m.id}">${m.id}</option>`).join("");
-  pgModel.value = "deepseek-v4.1-flash-1214";
+  pgModel.value = "deepseek/deepseek-v4.1-flash-1214";
 }
 function modelBrandIcon(m) {
   const isClaude = String(m.id || "").startsWith("claude-");
@@ -211,7 +211,7 @@ const PRESETS = {
     "Content-Type": "application/json",
   },
   body: JSON.stringify({
-    model: "deepseek-v4.1-flash-1214",
+    model: "deepseek/deepseek-v4.1-flash-1214",
     messages: [{ role: "user", content: "..." }],
     stream: false,
   }),
@@ -224,9 +224,9 @@ const PRESETS = {
   },
   json: {
     system: "Chỉ trả về JSON hợp lệ, không giải thích thêm.",
-    prompt: "Trích xuất tên model, giá input và giá output từ: 'deepseek-v4.1-flash-1214 giá 0.15/1M vào và 0.60/1M ra'.",
+    prompt: "Trích xuất tên model, giá input và giá output từ: 'deepseek/deepseek-v4.1-flash-1214 giá 0.15/1M vào và 0.60/1M ra'.",
     output: `{
-  "model": "deepseek-v4.1-flash-1214",
+  "model": "deepseek/deepseek-v4.1-flash-1214",
   "input_per_1m_usd": 0.15,
   "output_per_1m_usd": 0.60
 }`
@@ -248,7 +248,7 @@ if (pgPrompt) pgPrompt.value = PRESETS.code.prompt;
 
 function buildPayload() {
   return {
-    model: pgModel ? pgModel.value : "deepseek-v4.1-flash-1214",
+    model: pgModel ? pgModel.value : "deepseek/deepseek-v4.1-flash-1214",
     messages: [{ role: "user", content: (pgPrompt.value.trim() || "...") }],
     temperature: Number(pgTemp.value),
     max_tokens: Number(pgMaxTokens.value),
@@ -440,7 +440,7 @@ if ("IntersectionObserver" in window) {
       context: m.context_window || "1M",
       maxOut: m.max_out || "64K",
       speed: "—",
-      filter: m.tag || "base",
+      filter: m.variant || "Bản gốc",
       input: "$" + m.input_per_1m,
       output: "$" + m.output_per_1m,
       cache: "$" + m.cache_per_1m,
@@ -509,7 +509,8 @@ function renderModelsDynamic() {
     <td><span class="tag ${m.variantClass}">${m.variant}</span></td>
     <td class="row-note">${m.desc || "—"}</td>
     <td class="mono">${m.context}</td><td class="mono">${m.maxOut}</td><td class="mono">${m.speed}</td>
-    <td class="mono">${m.input}</td><td class="mono">${m.output}</td><td class="mono muted">${m.provider || "—"}</td>
+    <td class="mono muted">${m.filter}</td>
+    <td class="mono">${m.input}</td><td class="mono">${m.output}</td>
     <td><button class="try-btn" data-try-model="${m.id}">Thử model</button></td>
   </tr>`).join("");
   tbody.querySelectorAll("[data-try-model]").forEach((btn) => btn.addEventListener("click", () => {
@@ -522,5 +523,6 @@ function renderModelsDynamic() {
 document.getElementById("modelSearch")?.addEventListener("input", (e) => {
   if (typeof searchQuery !== "undefined") { searchQuery = e.target.value; renderModelsDynamic(); }
 });
+
 
 
