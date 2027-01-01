@@ -121,9 +121,25 @@
               <input class="input" id="newKeyName" placeholder="VD: Bot Telegram, Cursor, Dự án X..." />
             </div>
             <div class="field">
-              <label>&nbsp;</label>
-              <button class="btn btn-dark" id="createKeySubmit">+ Tạo API Key</button>
+              <label for="newKeyRpm">Giới hạn tốc độ (RPM)</label>
+              <input class="input" id="newKeyRpm" type="number" min="0" step="1" placeholder="0 = không giới hạn" />
             </div>
+          </div>
+          <div class="field-row" style="align-items:end;margin-top:10px">
+            <div class="field">
+              <label for="newKeyBudget">Giới hạn chi tiêu hàng tháng (đ)</label>
+              <input class="input" id="newKeyBudget" type="number" min="0" step="1000" placeholder="0 = không giới hạn" />
+            </div>
+            <div class="field">
+              <label for="newKeyExpires">Ngày hết hạn</label>
+              <div style="display:flex;gap:8px;align-items:center">
+                <input class="input" id="newKeyExpires" type="date" disabled />
+                <label class="check-label" style="white-space:nowrap"><input type="checkbox" id="newKeyExpiresOn" /><span>Bật hạn</span></label>
+              </div>
+            </div>
+          </div>
+          <div style="margin-top:12px">
+            <button class="btn btn-dark" id="createKeySubmit">+ Tạo API Key</button>
           </div>
           <div class="key-created" id="keyCreatedBox" style="display:none">
             <div class="kv-row" style="border-color:var(--amber);background:rgba(255,176,32,.08)">
@@ -147,7 +163,7 @@
           <div class="table-scroll">
             <table class="data-table">
               <thead>
-                <tr><th>Tên</th><th>API Key</th><th>Ngày tạo</th><th>Trạng thái</th><th>Thao tác</th></tr>
+                <tr><th>Tên</th><th>API Key</th><th>RPM</th><th>Hạn mức tháng</th><th>Hết hạn</th><th>Ngày tạo</th><th>Trạng thái</th><th>Thao tác</th></tr>
               </thead>
               <tbody id="keysBody"></tbody>
             </table>

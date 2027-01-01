@@ -199,6 +199,9 @@ function renderKeysTable() {
   if (!keys.length) { body.innerHTML = `<tr><td colspan="5" class="empty-cell">Chưa có API Key. Bấm "+ Tạo API Key" bên trên.</td></tr>`; return; }
   body.innerHTML = keys.map((k) => {
     const shown = revealedKeys.has(k.id);
+    const rpm = Number(k.rpm_limit || 0);
+    const budget = Number(k.budget_limit_vnd || 0);
+    const expOn = !!k.expires_enabled && !!k.expires_at;
     return `<tr>
       <td><strong>${esc(k.name)}</strong></td>
       <td>
@@ -208,10 +211,13 @@ function renderKeysTable() {
           <button class="btn btn-outline btn-xs" data-copy-key="${esc(k.key_value)}">Copy</button>
         </div>
       </td>
+      <td class="mono">${rpm > 0 ? rpm + " RPM" : "<span class='muted'>Không giới hạn</span>"}</td>
+      <td class="mono">${budget > 0 ? fmtVnd(budget) : "<span class='muted'>Không giới hạn</span>"}</td>
+      <td class="mono">${expOn ? fmtTime(k.expires_at) : "<span class='muted'>Không hết hạn</span>"}</td>
       <td class="mono">${fmtTime(k.created_at)}</td>
       <td><span class="status-badge status-${k.status === "active" ? "200" : "4xx"}">${k.status === "active" ? "Đang bật" : "Đã tắt"}</span></td>
       <td><div class="row-actions">
-        <button class="btn btn-outline btn-xs" data-rename-key="${k.id}" data-name="${esc(k.name)}">Đổi tên</button>
+        <button class="btn btn-outline btn-xs" data-edit-key="${k.id}">Sửa</button>
         <button class="btn btn-outline btn-xs" data-toggle-key="${k.id}" data-cur="${k.status}">${k.status === "active" ? "Tắt" : "Bật"}</button>
         <button class="btn btn-danger-outline btn-xs" data-del-key="${k.id}">Xoá</button>
       </div></td>
@@ -225,15 +231,7 @@ function renderKeysTable() {
   body.querySelectorAll("[data-copy-key]").forEach((b) => b.addEventListener("click", async () => {
     try { await navigator.clipboard.writeText(b.dataset.copyKey); toast("Đã sao chép API Key"); } catch { toast("Không sao chép được"); }
   }));
-  body.querySelectorAll("[data-rename-key]").forEach((b) => b.addEventListener("click", async () => {
-    const id = Number(b.dataset.renameKey);
-    const name = prompt("Tên mới cho key:", b.dataset.name || "");
-    if (name === null) return;
-    try {
-      await api(`/api/keys/${id}`, { method: "PATCH", body: JSON.stringify({ name: name.trim() }) });
-      await loadOverview(); renderKeysTable(); toast("Đã đổi tên key");
-    } catch (e) { toast(e.message); }
-  }));
+  body.querySelectorAll("[data-edit-key]").forEach((b) => b.addEventListener("click", () => editKey(Number(b.dataset.editKey))));
   body.querySelectorAll("[data-toggle-key]").forEach((b) => b.addEventListener("click", async () => {
     const next = b.dataset.cur === "active" ? "disabled" : "active";
     try { await api(`/api/keys/${b.dataset.toggleKey}`, { method: "PATCH", body: JSON.stringify({ status: next }) }); await loadOverview(); renderKeysTable(); toast(next === "active" ? "Đã bật key" : "Đã tắt key"); } catch (e) { toast(e.message); }
@@ -243,21 +241,51 @@ function renderKeysTable() {
     try { await api(`/api/keys/${b.dataset.delKey}`, { method: "DELETE" }); await loadOverview(); renderKeysTable(); toast("Đã xoá key"); } catch (e) { toast(e.message); }
   }));
 }
+// Hộp sửa key (name, rpm_limit, budget_limit_vnd, expires)
+async function editKey(id) {
+  const k = (state.overview?.keys || []).find((x) => x.id === id);
+  if (!k) return;
+  const name = prompt("Tên key:", k.name || "");
+  if (name === null) return;
+  const rpm = prompt("Giới hạn tốc độ RPM (0 = không giới hạn):", String(k.rpm_limit || 0));
+  if (rpm === null) return;
+  const budget = prompt("Giới hạn chi tiêu hàng tháng (đ, 0 = không giới hạn):", String(k.budget_limit_vnd || 0));
+  if (budget === null) return;
+  const expTxt = prompt("Ngày hết hạn YYYY-MM-DD (để trống = không hết hạn):", k.expires_at ? String(k.expires_at).slice(0, 10) : "");
+  if (expTxt === null) return;
+  try {
+    await api(`/api/keys/${id}`, { method: "PATCH", body: JSON.stringify({
+      name: name.trim(), rpm_limit: Number(rpm) || 0, budget_limit_vnd: Number(budget) || 0,
+      expires_enabled: !!expTxt.trim(), expires_at: expTxt.trim() || null,
+    }) });
+    await loadOverview(); renderKeysTable(); toast("Đã cập nhật key");
+  } catch (e) { toast(e.message); }
+}
 const keySearchInput = $("keySearchInput");
 if (keySearchInput) keySearchInput.addEventListener("input", (e) => { keySearch = e.target.value.trim(); renderKeysTable(); });
 
 async function createKeyFromForm() {
   const nameEl = $("newKeyName");
   const name = (nameEl?.value || "").trim() || "Key mới";
+  const rpm = Number($("newKeyRpm")?.value || 0);
+  const budget = Number($("newKeyBudget")?.value || 0);
+  const expOn = !!$("newKeyExpiresOn")?.checked;
+  const expVal = $("newKeyExpires")?.value || "";
   const btn = $("createKeySubmit");
   if (btn) { btn.disabled = true; btn.textContent = "Đang tạo..."; }
   try {
-    const r = await api("/api/keys/create", { method: "POST", body: JSON.stringify({ name }) });
+    const r = await api("/api/keys/create", { method: "POST", body: JSON.stringify({
+      name, rpm_limit: rpm > 0 ? rpm : 0, budget_limit_vnd: budget > 0 ? budget : 0,
+      expires_enabled: expOn && !!expVal, expires_at: expOn && expVal ? expVal : null,
+    }) });
     const keyValue = r.key.key_value;
     // Hiện key vừa tạo ngay trong form (có nút Copy)
     const box = $("keyCreatedBox");
     if (box) { box.style.display = ""; $("newKeyValue").textContent = keyValue; }
     if (nameEl) nameEl.value = "";
+    if ($("newKeyRpm")) $("newKeyRpm").value = "";
+    if ($("newKeyBudget")) $("newKeyBudget").value = "";
+    if ($("newKeyExpiresOn")) { $("newKeyExpiresOn").checked = false; $("newKeyExpires").disabled = true; $("newKeyExpires").value = ""; }
     revealedKeys.add(r.key.id);
     try { await navigator.clipboard.writeText(keyValue); toast("Đã tạo key + tự copy vào clipboard"); }
     catch { toast("Đã tạo key — bấm Copy để lấy key"); }
@@ -267,6 +295,10 @@ async function createKeyFromForm() {
 }
 $("createKeySubmit")?.addEventListener("click", createKeyFromForm);
 $("newKeyName")?.addEventListener("keydown", (e) => { if (e.key === "Enter") createKeyFromForm(); });
+// Bật/tắt ngày hết hạn trong form
+$("newKeyExpiresOn")?.addEventListener("change", (e) => {
+  const inp = $("newKeyExpires"); if (inp) { inp.disabled = !e.target.checked; if (!e.target.checked) inp.value = ""; }
+});
 $("copyNewKey")?.addEventListener("click", async () => {
   const v = $("newKeyValue")?.textContent || "";
   try { await navigator.clipboard.writeText(v); toast("Đã sao chép key"); } catch { toast("Không sao chép được"); }

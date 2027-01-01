@@ -4,6 +4,7 @@
 // ============================================================
 import { kvStore } from "./kvstore.js";
 
+const P2 = (s) => { try { return JSON.parse(s); } catch { return null; } };
 const enc = new TextEncoder();
 const dec = new TextDecoder();
 const RETURN_JSON = (data, status = 200, extra = {}) => new Response(JSON.stringify(data), { status, headers: { "Content-Type": "application/json; charset=utf-8", ...extra } });
@@ -196,9 +197,32 @@ async function chatCompletions(req, env, db, C, url) {
   const k = await db.getKeyByValue(userKey);
   if (!k) return RETURN_JSON({ error: { message: "API key không hợp lệ", type: "auth_error" } }, 401);
   if (k.status !== "active") return RETURN_JSON({ error: { message: "API key đã bị tắt", type: "auth_error" } }, 403);
+  // Ngày hết hạn (nếu bật)
+  if (k.expires_enabled && k.expires_at) {
+    const exp = new Date(k.expires_at).getTime();
+    if (!isNaN(exp) && Date.now() > exp) return RETURN_JSON({ error: { message: "API key đã hết hạn", type: "key_expired" } }, 403);
+  }
+  // Giới hạn RPM (request/phút) — đếm trong cửa sổ 60s theo key trong KV
+  if (Number(k.rpm_limit) > 0) {
+    const rk = "rl:k" + k.id;
+    const cur = { t: Math.floor(Date.now() / 1000), c: 1 };
+    const prev = P2(await env.KV.get(rk));
+    if (prev && cur.t - prev.t < 60) {
+      if (prev.c >= Number(k.rpm_limit)) return RETURN_JSON({ error: { message: `Vượt giới hạn ${k.rpm_limit} RPM cho key này`, type: "rate_limit" } }, 429);
+      cur.c = prev.c + 1; cur.t = prev.t;
+    }
+    try { await env.KV.put(rk, JSON.stringify(cur), { expirationTtl: 120 }); } catch {}
+  }
   const u = await db.getUser(k.user_id);
   if (!u || u.status !== "active") return RETURN_JSON({ error: { message: "Tài khoản bị khóa", type: "auth_error" } }, 403);
   if (Number(u.balance_vnd) < C.MIN_BALANCE_VND) return RETURN_JSON({ error: { message: "Số dư không đủ", type: "insufficient_balance", code: "insufficient_balance" } }, 402);
+  // Giới hạn chi tiêu hàng tháng của key (VND) — tính từ logs trong tháng hiện tại
+  if (Number(k.budget_limit_vnd) > 0) {
+    const ym = new Date().toISOString().slice(0, 7); // YYYY-MM
+    const logs = await db.getArr("logs");
+    const spent = logs.filter((l) => l.api_key_id === k.id && String(l.created_at || "").startsWith(ym)).reduce((s, l) => s + Number(l.cost_vnd || 0), 0);
+    if (spent >= Number(k.budget_limit_vnd)) return RETURN_JSON({ error: { message: `Đã đạt giới hạn chi tiêu tháng (${k.budget_limit_vnd}đ) cho key này`, type: "budget_exceeded" } }, 429);
+  }
 
   const body = await req.json().catch(() => null);
   if (!body || !Array.isArray(body.messages)) return RETURN_JSON({ error: { message: "Body phải có messages" } }, 400);
@@ -467,7 +491,17 @@ async function apiRoutes(req, env, db, url, path, method, C) {
     const mine = (await db.listKeys()).filter((k) => k.user_id === user.id);
     if (mine.length >= 20) return RETURN_JSON({ error: "Tối đa 20 key mỗi tài khoản" }, 400);
     const id = await db.nextId("k");
-    const key = { id, user_id: user.id, name: String(b.name || "Key mới").trim() || "Key mới", key_value: C.KEY_PREFIX + randHex(16), status: "active", created_at: db.nowIso() };
+    // Fields mới: rpm_limit (request/phút), budget_limit_vnd (giới hạn chi tiêu tháng, 0 = không giới hạn), expires_at (ISO date, null = không hết hạn), expires_enabled (bật/tắt hạn)
+    const rpm = Math.max(0, Number(b.rpm_limit || 0));
+    const budget = Math.max(0, Number(b.budget_limit_vnd || 0));
+    const expiresEnabled = b.expires_enabled === true || b.expires_enabled === "true";
+    const expiresAt = expiresEnabled && b.expires_at ? String(b.expires_at) : null;
+    const key = {
+      id, user_id: user.id, name: String(b.name || "Key mới").trim() || "Key mới",
+      key_value: C.KEY_PREFIX + randHex(16), status: "active",
+      rpm_limit: rpm, budget_limit_vnd: budget, expires_enabled: expiresEnabled, expires_at: expiresAt,
+      created_at: db.nowIso(),
+    };
     await db.putKey(key);
     return RETURN_JSON({ ok: true, key });
   }
@@ -480,6 +514,13 @@ async function apiRoutes(req, env, db, url, path, method, C) {
     if (typeof b.name === "string" && b.name.trim()) k.name = b.name.trim().slice(0, 60);
     // Bật/tắt trạng thái
     if (typeof b.status === "string") k.status = b.status === "active" ? "active" : "disabled";
+    // Giới hạn RPM
+    if (typeof b.rpm_limit !== "undefined") k.rpm_limit = Math.max(0, Number(b.rpm_limit || 0));
+    // Giới hạn chi tiêu tháng (VND)
+    if (typeof b.budget_limit_vnd !== "undefined") k.budget_limit_vnd = Math.max(0, Number(b.budget_limit_vnd || 0));
+    // Bật/tắt hạn sử dụng + ngày hết hạn
+    if (typeof b.expires_enabled !== "undefined") k.expires_enabled = b.expires_enabled === true || b.expires_enabled === "true";
+    if (typeof b.expires_at !== "undefined") k.expires_at = b.expires_at || null;
     await db.putKey(k);
     return RETURN_JSON({ ok: true, key: k });
   }
