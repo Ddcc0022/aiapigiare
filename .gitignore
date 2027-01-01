@@ -6,3 +6,7 @@ logs/
 _REQ.json
 _req.json
 public_url.txt
+_body.json
+_pagescfg.json
+wrangler.tmp.jsonc
+wrangler.pages.jsonc
