@@ -1,26 +1,10 @@
-{
-  "$schema": "node_modules/wrangler/config-schema.json",
+﻿{
   "name": "aiapigiare",
-  "main": "worker/src/index.js",
+  "pages_build_output_dir": "./",
   "compatibility_date": "2026-01-01",
   "compatibility_flags": ["nodejs_compat"],
-  "assets": {
-    "directory": "./",
-    "binding": "ASSETS",
-    "html_handling": "auto-trailing-slash",
-    "not_found_handling": "single-page-application",
-    "run_worker_first": ["/api/*", "/v1/*", "/health"]
-  },
-  "routes": [
-    { "pattern": "aiapigiare.us.kg", "custom_domain": true }
-  ],
-  "d1_databases": [
-    {
-      "binding": "DB",
-      "database_name": "aiapigiare-db",
-      "database_id": "FILL_AFTER_D1_CREATE",
-      "migrations_dir": "worker/migrations"
-    }
+  "kv_namespaces": [
+    { "binding": "KV", "id": "fba73837b8754bf79bf93f72a9b1198b" }
   ],
   "vars": {
     "MEOAI_BASE_URL": "https://api.meoai.top/v1",
@@ -33,8 +17,8 @@
     "BANK_NAME": "ACB",
     "ACCOUNT_NAME": "NEON WHALE API",
     "DEMO_MODE": "1",
-    "PUBLIC_BASE_URL": "https://aiapigiare.us.kg",
-    "GOOGLE_REDIRECT_URI": "https://aiapigiare.us.kg/api/auth/google/callback",
+    "PUBLIC_BASE_URL": "https://aiapigiare.pages.dev",
+    "GOOGLE_REDIRECT_URI": "https://aiapigiare.pages.dev/api/auth/google/callback",
     "GMAIL_ONLY": "0",
     "ADMIN_EMAIL": "demo@neonwhale.dev"
   }
