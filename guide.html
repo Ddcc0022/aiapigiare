@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="vi">
 <head>
   <meta charset="UTF-8" />
@@ -34,12 +34,12 @@
       <h2 class="card-title">1. Thông tin kết nối</h2>
       <p class="card-sub">Sao chép Base URL / Endpoint và chọn Model ID bên dưới:</p>
       <div class="kv-row">
-        <div><span class="muted" style="font-size:12px;font-weight:600">Base URL (dùng cho OpenAI SDK)</span><br /><code>https://api.undeepseek.fun/v1</code></div>
-        <button type="button" class="btn btn-outline btn-sm" data-copy="https://api.undeepseek.fun/v1">Copy Base URL</button>
+        <div><span class="muted" style="font-size:12px;font-weight:600">Base URL (dùng cho OpenAI SDK)</span><br /><code>https://aiapigiare.pages.dev/v1</code></div>
+        <button type="button" class="btn btn-outline btn-sm" data-copy="https://aiapigiare.pages.dev/v1">Copy Base URL</button>
       </div>
       <div class="kv-row">
-        <div><span class="muted" style="font-size:12px;font-weight:600">Chat Completions (full path)</span><br /><code>https://api.undeepseek.fun/v1/chat/completions</code></div>
-        <button type="button" class="btn btn-outline btn-sm" data-copy="https://api.undeepseek.fun/v1/chat/completions">Copy Endpoint</button>
+        <div><span class="muted" style="font-size:12px;font-weight:600">Chat Completions (full path)</span><br /><code>https://aiapigiare.pages.dev/v1/chat/completions</code></div>
+        <button type="button" class="btn btn-outline btn-sm" data-copy="https://aiapigiare.pages.dev/v1/chat/completions">Copy Endpoint</button>
       </div>
       <div style="margin-top:12px">
         <span class="muted" style="font-size:12.5px;font-weight:600">Danh sách Model ID hỗ trợ (bấm để sao chép):</span>
@@ -77,7 +77,7 @@
           <h3>Cấu hình API trong DeepSeek Harmess</h3>
           <p>Mở ứng dụng <strong>DeepSeek Harmess</strong> → <strong>Cài đặt → API / Custom Provider (OpenAI-Compatible)</strong> và điền:</p>
           <ul>
-            <li><strong>API Base URL / Host:</strong> <code>https://api.undeepseek.fun/v1</code></li>
+            <li><strong>API Base URL / Host:</strong> <code>https://aiapigiare.pages.dev/v1</code></li>
             <li><strong>API Key:</strong> dán khóa <code>unc_live_...</code> vừa tạo</li>
             <li><strong>Model Name:</strong> điền <code>deepseek-v4.1-flash-1214</code> hoặc biến thể bạn muốn</li>
           </ul>
@@ -93,7 +93,7 @@
     <section class="card" data-reveal>
       <h2 class="card-title">3. Kiểm tra nhanh bằng cURL / Python</h2>
       <p class="card-sub">Dùng đoạn lệnh sau nếu bạn muốn test nhanh API Key từ terminal:</p>
-      <pre class="guide-code">curl https://api.undeepseek.fun/v1/chat/completions \
+      <pre class="guide-code">curl https://aiapigiare.pages.dev/v1/chat/completions \
   -H "Authorization: Bearer unc_live_..." \
   -H "Content-Type: application/json" \
   -d '{
@@ -103,7 +103,7 @@
   }'</pre>
       <pre class="guide-code" style="margin-top:10px">from openai import OpenAI
 
-client = OpenAI(base_url="https://api.undeepseek.fun/v1", api_key="unc_live_...")
+client = OpenAI(base_url="https://aiapigiare.pages.dev/v1", api_key="unc_live_...")
 res = client.chat.completions.create(
     model="deepseek-v4.1-flash-1214",
     messages=[{"role": "user", "content": "Xin chào!"}],
@@ -135,3 +135,5 @@ res = client.chat.completions.create(
   </script>
 </body>
 </html>
+
+

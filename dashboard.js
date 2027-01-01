@@ -1,4 +1,4 @@
-// ============================================================
+﻿// ============================================================
 // dashboard.js — Neon Whale console (6 tab)
 // ============================================================
 const VIEW_META = {
@@ -295,7 +295,7 @@ $("logsNext").addEventListener("click", () => { state.logPage++; loadLogs(); });
 let activeDocLang = "curl";
 function docsCodeText() {
   const model = $("pgModelSel")?.value || "deepseek-v4.1-flash-1214";
-  const base = "https://api.aigiare.com/v1";
+  const base = "https://aiapigiare.pages.dev/v1";
   if (activeDocLang === "curl") return `curl ${base}/chat/completions \\
   -H "Authorization: Bearer aigiare_sk_..." \\
   -H "Content-Type: application/json" \\
@@ -522,3 +522,5 @@ $("saveSettingsBtn").addEventListener("click", async () => {
     toast("Đã lưu cài đặt");
   } catch (e) { toast(e.message); }
 });
+
+

@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="vi">
 <head>
   <meta charset="UTF-8" />
@@ -114,7 +114,7 @@
             <h3>API Keys thương hiệu</h3>
             <button class="btn btn-dark btn-sm" id="createKeyBtn">+ Tạo API Key mới</button>
           </div>
-          <p class="muted" style="font-size:12.5px;margin:0 0 12px">Key dạng <code class="ic">aigiare_sk_...</code> dùng để gọi <code class="ic">https://api.aigiare.com/v1/chat/completions</code>. Gateway tự động tráo sang key gốc phía sau.</p>
+          <p class="muted" style="font-size:12.5px;margin:0 0 12px">Key dạng <code class="ic">aigiare_sk_...</code> dùng để gọi <code class="ic">https://aiapigiare.pages.dev/v1/chat/completions</code>. Gateway tự động tráo sang key gốc phía sau.</p>
           <div class="table-scroll">
             <table class="data-table">
               <thead><tr><th>ID</th><th>Tên</th><th>Key</th><th>Trạng thái</th><th>Ngày tạo</th><th></th></tr></thead>
@@ -293,7 +293,7 @@
           </div>
           <div class="panel">
             <h3>Thông tin hệ thống</h3>
-            <div class="kv-row" style="margin-top:0"><span class="muted">Base URL</span><b class="mono" id="setBaseUrl">https://api.aigiare.com/v1</b></div>
+            <div class="kv-row" style="margin-top:0"><span class="muted">Base URL</span><b class="mono" id="setBaseUrl">https://aiapigiare.pages.dev/v1</b></div>
             <div class="kv-row"><span class="muted">Key prefix</span><b class="mono">aigiare_sk_</b></div>
             <div class="kv-row"><span class="muted">Endpoints</span><b class="mono">/v1/chat/completions · /v1/models</b></div>
             <div class="kv-row"><span class="muted">Hệ số lời gateway</span><b class="mono" id="setMarkup">x2</b></div>
@@ -305,7 +305,7 @@
       <section class="view" id="view-docs">
         <div class="panel">
           <h3>Tài liệu API — OpenAI-Compatible</h3>
-          <p class="muted" style="font-size:13px">Base URL: <code class="ic" id="docsBaseUrl">https://api.aigiare.com/v1</code> · Endpoint: <code class="ic">POST /v1/chat/completions</code></p>
+          <p class="muted" style="font-size:13px">Base URL: <code class="ic" id="docsBaseUrl">https://aiapigiare.pages.dev/v1</code> · Endpoint: <code class="ic">POST /v1/chat/completions</code></p>
           <div style="display:flex;gap:6px;margin:12px 0" class="docs-lang-tabs">
             <button class="mini-btn active" data-doc-lang="curl">cURL</button>
             <button class="mini-btn" data-doc-lang="python">Python</button>
@@ -331,3 +331,5 @@
   <script src="dashboard.js"></script>
 </body>
 </html>
+
+

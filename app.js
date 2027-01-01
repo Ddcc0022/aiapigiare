@@ -4,8 +4,8 @@
 const MODELS = []; // nạp động từ /api/models
 
 const HERO_CODE = {
-  curl: `curl https://api.undeepseek.fun/v1/chat/completions \\
-  -H "Authorization: Bearer $UNDEEPSEEK_API_KEY" \\
+  curl: `curl https://aiapigiare.pages.dev/v1/chat/completions \\
+  -H "Authorization: Bearer $AIGIARE_API_KEY" \\
   -H "Content-Type: application/json" \\
   -d '{
     "model": "deepseek-v4.1-flash-1214",
@@ -18,7 +18,7 @@ const HERO_CODE = {
   python: `from openai import OpenAI
 
 client = OpenAI(
-    base_url="https://api.undeepseek.fun/v1",
+    base_url="https://aiapigiare.pages.dev/v1",
     api_key="unc_live_..."
 )
 
@@ -33,8 +33,8 @@ res = client.chat.completions.create(
   node: `import OpenAI from "openai";
 
 const client = new OpenAI({
-  baseURL: "https://api.undeepseek.fun/v1",
-  apiKey: process.env.UNDEEPSEEK_API_KEY,
+  baseURL: "https://aiapigiare.pages.dev/v1",
+  apiKey: process.env.AIGIARE_API_KEY,
 });
 
 const stream = await client.chat.completions.create({
@@ -93,7 +93,7 @@ const LEADERBOARD = [
   { name: "Claude Sonnet 5.6", vendor: "Anthropic", overall: 93, coding: 95, reasoning: 92, speed: 82, value: 74, context: "500K", price: "$3.00 / $15.00" },
   { name: "Claude Fable 5.2", vendor: "Anthropic", overall: 92, coding: 94, reasoning: 93, speed: 74, value: 65, context: "500K", price: "$4.00 / $20.00" },
   { name: "GPT-6.3 Astra", vendor: "OpenAI", overall: 94, coding: 93, reasoning: 95, speed: 84, value: 65, context: "1M", price: "$4.00 / $18.00" },
-  { name: "DeepSeek V4.1 Flash 1214", vendor: "UnDeepseek / DeepSeek", isDS: true, overall: 91, coding: 91, reasoning: 90, speed: 93, value: 99, context: "1M", price: "$0.15–0.30 / $0.60–1.20" },
+  { name: "DeepSeek V4.1 Flash 1214", vendor: "AIApiGiare / DeepSeek", isDS: true, overall: 91, coding: 91, reasoning: 90, speed: 93, value: 99, context: "1M", price: "$0.15–0.30 / $0.60–1.20" },
   { name: "Gemini 4 Carbon", vendor: "Google", overall: 93, coding: 91, reasoning: 94, speed: 85, value: 72, context: "2M", price: "$2.00 / $12.00" },
   { name: "GPT-6.2", vendor: "OpenAI", overall: 91, coding: 92, reasoning: 92, speed: 80, value: 69, context: "1M", price: "$2.50 / $10.00" },
   { name: "Gemini 4 Neon", vendor: "Google", overall: 90, coding: 88, reasoning: 91, speed: 90, value: 81, context: "2M", price: "$1.00 / $6.00" },
@@ -204,10 +204,10 @@ const PRESETS = {
   code: {
     system: "Bạn là kỹ sư phần mềm thực dụng. Trả lời ngắn gọn, có code hoàn chỉnh.",
     prompt: "Viết hàm TypeScript gọi /v1/chat/completions có timeout và tự thử lại khi gặp lỗi 429.",
-    output: `const res = await fetch("https://api.undeepseek.fun/v1/chat/completions", {
+    output: `const res = await fetch("https://aiapigiare.pages.dev/v1/chat/completions", {
   method: "POST",
   headers: {
-    "Authorization": \`Bearer \${process.env.UNDEEPSEEK_API_KEY}\`,
+    "Authorization": \`Bearer \${process.env.AIGIARE_API_KEY}\`,
     "Content-Type": "application/json",
   },
   body: JSON.stringify({
@@ -285,7 +285,7 @@ if (pgPrompt) {
       ? PRESETS[currentPreset].output
       : `// model: ${payload.model}\n// temp: ${payload.temperature} · max_tokens: ${payload.max_tokens}\n\n` +
         `Đã nhận request với prompt: "${payload.messages[payload.messages.length - 1].content}"\n\n` +
-        `(Đây là phản hồi mô phỏng trên trình duyệt. Gắn API Key thật vào endpoint https://api.undeepseek.fun/v1/chat/completions để nhận phản hồi thật.)`;
+        `(Đây là phản hồi mô phỏng trên trình duyệt. Gắn API Key thật vào endpoint https://aiapigiare.pages.dev/v1/chat/completions để nhận phản hồi thật.)`;
     pgSendBtn.disabled = true;
     pgSendBtn.textContent = "Đang stream...";
     pgHint.textContent = "streaming SSE...";
@@ -522,3 +522,5 @@ function renderModelsDynamic() {
 document.getElementById("modelSearch")?.addEventListener("input", (e) => {
   if (typeof searchQuery !== "undefined") { searchQuery = e.target.value; renderModelsDynamic(); }
 });
+
+
