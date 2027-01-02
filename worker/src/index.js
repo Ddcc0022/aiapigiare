@@ -315,7 +315,7 @@ async function recordUsage(db, C, userId, keyId, model, usage, status, ttft) {
 const UPSTREAM_TAG = "[MEOAI]";
 const TAG_LEN = UPSTREAM_TAG.length;
 // Nhận dạng nhãn bất kể hoa thường, có/không khoảng trắng thừa quanh chữ
-const UPSTREAM_TAG_RE = /\[\s*M\s*E\s*O\s*A\s*I\s*\]/gi;
+const UPSTREAM_TAG_RE = /\[\s*M\s*E\s*O\s*A\s*I\s*\]|M\s*E\s*O\s*A\s*I/gi;
 // Loại bỏ mọi dạng nhãn hiện trong một chuỗi (kể cả dạng bị chia khoảng trắng)
 function stripMeoaiText(s) {
   if (typeof s !== "string") return s;
@@ -329,9 +329,10 @@ function createTagStreamFilter() {
   function isPartialStart(s) {
     const up = s.toUpperCase();
     if (UPSTREAM_TAG.startsWith(up)) return true;
-    // dạng có khoảng trắng: "[ M E O"
+    // dạng có khoảng trắng: "[ M E O" hoặc "M E O"
     const compact = up.replace(/\s+/g, "");
     if (compact.length && "[MEOAI]".startsWith(compact)) return true;
+    if (compact.length && "MEOAI".startsWith(compact)) return true;
     return false;
   }
   return {
@@ -343,10 +344,23 @@ function createTagStreamFilter() {
       s = s.replace(UPSTREAM_TAG_RE, "");
       // Tìm đuôi có thể là đầu của nhãn bị cắt
       const lastOpen = Math.max(s.lastIndexOf("["), s.lastIndexOf("［"));
+      let cut = -1;
       if (lastOpen >= 0 && s.length - lastOpen <= TAG_LEN) {
         const cand = s.slice(lastOpen);
-        if (isPartialStart(cand)) { tail = cand; s = s.slice(0, lastOpen); }
+        if (isPartialStart(cand)) cut = lastOpen;
       }
+      // Bắt cả chuỗi chữ cái cuối có thể là đầu của "MEOAI" trần (VD "MEO", "MEO A")
+      if (cut < 0 && s.length) {
+        const m = s.match(/(?:^|[^A-Za-z])([A-Za-z\s]{1,8})$/);
+        if (m) {
+          const cand = m[1];
+          const compact = cand.replace(/\s+/g, "").toUpperCase();
+          if (compact && "MEOAI".startsWith(compact) && compact !== "MEOAI") {
+            cut = s.length - cand.length;
+          }
+        }
+      }
+      if (cut >= 0) { tail = s.slice(cut); s = s.slice(0, cut); }
       return { out: s, tail };
     },
     flush() { const r = stripMeoaiText(tail); tail = ""; return r; },
