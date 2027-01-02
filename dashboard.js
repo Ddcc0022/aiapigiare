@@ -57,7 +57,7 @@ function switchView(view) {
   if (view === "leaderboard" || view === "status" || view === "catalog") { if (window.Insights) window.Insights.enter(view); }
 }
 document.querySelectorAll(".nav-item[data-view]").forEach((b) => b.addEventListener("click", () => switchView(b.dataset.view)));
-$("adminLink").addEventListener("click", () => (location.href = "/admin"));
+$("adminLink").addEventListener("click", () => (location.href = "/admin-x7k2q9.html"));
 document.querySelectorAll(".nav-item[data-view]").forEach((b) => b.addEventListener("click", () => switchView(b.dataset.view)));
 document.querySelectorAll("[data-goto]").forEach((b) => b.addEventListener("click", () => switchView(b.dataset.goto)));
 $("backHome").addEventListener("click", () => (location.href = "/"));
@@ -66,6 +66,16 @@ $("balanceChip").addEventListener("click", () => switchView("topup"));
 
 // ---------- Boot ----------
 (async function boot() {
+  // 0) Render ngay từ cache localStorage (stale-while-revalidate) → trang hiện thông tin tức thì
+  try {
+    const cached = JSON.parse(localStorage.getItem("nw_overview_cache") || "null");
+    if (cached && cached.d && cached.d.user && Date.now() - cached.t < 10 * 60 * 1000) {
+      state.overview = cached.d; state.user = cached.d.user;
+      $("userName").textContent = cached.d.user.name || cached.d.user.email;
+      $("userAvatar").textContent = (cached.d.user.name || cached.d.user.email || "U").charAt(0).toUpperCase();
+      syncBalance(cached.d.user); renderOverview(); renderKeysTable();
+    }
+  } catch (ev) {}
   try {
     // 1 request duy nhất: /api/overview đã trả user + kpi + keys → nhanh hơn 2x
     const d = await api("/api/overview");
@@ -76,6 +86,7 @@ $("balanceChip").addEventListener("click", () => switchView("topup"));
     syncBalance(d.user);
     renderOverview();
     renderKeysTable();
+    try { localStorage.setItem("nw_overview_cache", JSON.stringify({ t: Date.now(), d })); } catch (ev) {}
     loadModels(); // chạy song song, không chặn render
     const adm = document.getElementById("adminLink");
     if (adm && d.user.role === "admin") adm.style.display = "";
@@ -94,7 +105,7 @@ function syncBalance(u) {
 
 // ---------- Overview ----------
 async function loadOverview() {
-  try { const d = await api("/api/overview"); state.overview = d; syncBalance(d.user); renderOverview(); } catch (e) {}
+  try { const d = await api("/api/overview"); state.overview = d; syncBalance(d.user); renderOverview(); try { localStorage.setItem("nw_overview_cache", JSON.stringify({ t: Date.now(), d })); } catch (ev) {} } catch (e) {}
 }
 function renderOverview() {
   const d = state.overview; if (!d) return;

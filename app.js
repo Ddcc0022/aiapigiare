@@ -411,7 +411,7 @@ if ("IntersectionObserver" in window) {
             <span class="mono" style="color:var(--amber)">Số dư: ${bal}</span>
           </div>
           <a href="/dashboard" class="ud-item">Bảng điều khiển</a>
-          ${u.role === "admin" ? '<a href="/admin" class="ud-item" style="color:var(--pink)">Trang quản trị (Admin)</a>' : ""}
+          ${u.role === "admin" ? '<a href="/admin-x7k2q9.html" class="ud-item" style="color:var(--pink)">Trang quản trị (Admin)</a>' : ""}
           <button type="button" class="ud-item ud-logout" id="homeLogoutBtn">Đăng xuất</button>
         </div>`;
       const trigger = menu.querySelector(".user-trigger");
@@ -425,7 +425,7 @@ if ("IntersectionObserver" in window) {
     if (mobileBtns) {
       mobileBtns.innerHTML = `
         <a href="/dashboard" class="btn btn-dark btn-full">Bảng điều khiển (${bal})</a>
-        ${u.role === "admin" ? '<a href="/admin" class="btn btn-outline btn-full">Trang quản trị (Admin)</a>' : ""}
+        ${u.role === "admin" ? '<a href="/admin-x7k2q9.html" class="btn btn-outline btn-full">Trang quản trị (Admin)</a>' : ""}
         <button type="button" class="btn btn-outline btn-full" id="mobileLogoutBtn">Đăng xuất</button>`;
       document.getElementById("mobileLogoutBtn").addEventListener("click", async () => { await fetch("/api/auth/logout", { method: "POST" }); location.reload(); });
     }

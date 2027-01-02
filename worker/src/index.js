@@ -10,7 +10,8 @@ const dec = new TextDecoder();
 const LOGIN_RE = /^(?:[^\s@]+@[^\s@]+\.[^\s@]+|[a-zA-Z0-9_.\-]{3,32})$/;
 const isLoginId = (s) => LOGIN_RE.test(String(s || "").trim());
 function waitUntilSafe(env, p) { try { if (env && env.ctx && typeof env.ctx.waitUntil === "function") return env.ctx.waitUntil(p); } catch {} Promise.resolve(p).catch(() => {}); }
-const RETURN_JSON = (data, status = 200, extra = {}) => new Response(JSON.stringify(data), { status, headers: { "Content-Type": "application/json; charset=utf-8", ...extra } });
+const SEC_HEADERS = { "X-Content-Type-Options": "nosniff", "X-Frame-Options": "DENY", "Referrer-Policy": "strict-origin-when-cross-origin", "Permissions-Policy": "camera=(), microphone=(), geolocation=()" };
+const RETURN_JSON = (data, status = 200, extra = {}) => new Response(JSON.stringify(data), { status, headers: { "Content-Type": "application/json; charset=utf-8", ...SEC_HEADERS, ...extra } });
 
 function getCookie(req, name) {
   for (const part of (req.headers.get("Cookie") || "").split(";")) {
@@ -35,6 +36,7 @@ async function signJwt(payload, secret, expSec = 60 * 60 * 24 * 30) {
 }
 async function verifyJwt(token, secret) {
   try {
+    if (!secret || String(secret).length < 16) return null;
     const [h, b, s] = token.split(".");
     const ok = await crypto.subtle.verify("HMAC", await hmacKey(secret), b64urlDecode(s), enc.encode(`${h}.${b}`));
     if (!ok) return null;
@@ -67,7 +69,7 @@ function cfg(env) {
     MARKUP: Number(env.MARKUP_MULTIPLIER || 2.5),
     MIN_BALANCE_VND: Number(env.MIN_BALANCE_VND || 500),
     WEBHOOK_SECRET: env.WEBHOOK_SECRET || "",
-    JWT_SECRET: env.JWT_SECRET || "dev_secret",
+    JWT_SECRET: env.JWT_SECRET || "",
     KEY_PREFIX: env.KEY_PREFIX || "aigiare_sk_",
     USD_RATE: Number(env.USD_RATE || 26000),
     BANK_ID: env.BANK_ID || "970415",
@@ -120,6 +122,7 @@ async function migratePrices(db) {
     try { await caches.default.delete(new Request("https://aiapigiare.pages.dev/api/models")); } catch {}
   } catch (e) {}
 }
+const OVERVIEW_CACHE = new Map();
 let SEED_DONE = false;
 let MIGRATE_DONE = false;
 async function ensureSeed(env, db) {
@@ -206,7 +209,7 @@ async function recordUsage(db, C, userId, keyId, model, usage, status, ttft) {
   const c = await calcCostVnd(db, C, usage, model);
   // trừ ví
   const u = await db.getUser(userId);
-  if (u) { u.balance_vnd = +(Math.max(0, Number(u.balance_vnd) - c.costVnd)).toFixed(2); await db.putUser(u); }
+  if (u) { u.balance_vnd = +(Math.max(0, Number(u.balance_vnd) - c.costVnd)).toFixed(2); await db.putUser(u); OVERVIEW_CACHE.delete(u.id); }
   const id = await db.nextId("log");
   await db.pushArr("logs", { id, user_id: userId, api_key_id: keyId, model, input_tokens: c.input, output_tokens: c.output, cache_tokens: c.cached, cost_vnd: c.costVnd, status, ttft_ms: ttft || 0, created_at: db.nowIso() }, 5000);
   return c;
@@ -366,6 +369,7 @@ async function getUser(req, env, db, C) {
   return u || null;
 }
 async function createSession(db, env, C, userId, remember = true) {
+  if (!C.JWT_SECRET || String(C.JWT_SECRET).length < 16) throw new Error("JWT_SECRET chưa cấu hình");
   const days = remember ? 30 : 1;
   const token = await signJwt({ uid: userId, jti: randHex(12) }, C.JWT_SECRET, 60 * 60 * 24 * days);
   const sid = await db.nextId("sess");
@@ -453,9 +457,17 @@ async function apiRoutes(req, env, db, url, path, method, C) {
     const b = await safeJson();
     const email = String(b.email || "").trim().toLowerCase();
     if (C.GMAIL_ONLY && email && !/@gmail\.com$/i.test(email)) return RETURN_JSON({ error: "Chỉ cho phép @gmail.com" }, 400);
+    const ip = req.headers.get("CF-Connecting-IP") || "0";
+    const rlKey = "rl:login:" + email;
+    { const prev = P2(await env.KV.get(rlKey));
+      if (prev && prev.n >= 10 && Date.now() - prev.t < 600000) return RETURN_JSON({ error: "Quá nhiều lần đăng nhập sai, thử lại sau 10 phút" }, 429); }
     const user = await db.getUserByEmail(email);
-    if (!user || !(await verifyPassword(b.password || "", user.password_hash))) return RETURN_JSON({ error: "Sai email hoặc mật khẩu" }, 401);
+    if (!user || !(await verifyPassword(b.password || "", user.password_hash))) {
+      try { const prev = P2(await env.KV.get(rlKey)) || { n: 0, t: Date.now() }; if (Date.now() - prev.t > 600000) { prev.n = 0; prev.t = Date.now(); } prev.n++; await env.KV.put(rlKey, JSON.stringify(prev), { expirationTtl: 900 }); } catch {}
+      return RETURN_JSON({ error: "Sai email hoặc mật khẩu" }, 401);
+    }
     if (user.status !== "active") return RETURN_JSON({ error: "Tài khoản đã bị khóa" }, 403);
+    try { await env.KV.delete(rlKey); } catch {}
     const { token, days } = await createSession(db, env, C, user.id, b.remember !== false);
     return RETURN_JSON({ ok: true, user: { id: user.id, email: user.email, name: user.name, balance_vnd: user.balance_vnd, role: user.role, default_model: user.default_model }, token }, 200, { "Set-Cookie": sessionCookie(token, days) });
   }
@@ -639,6 +651,7 @@ async function apiRoutes(req, env, db, url, path, method, C) {
 
   // ---- OVERVIEW ----
   if (p === "/api/overview" && user) {
+    { const c = OVERVIEW_CACHE.get(user.id); if (c && Date.now() - c.t < 5000) return RETURN_JSON({ ...c.d, user: { ...c.d.user, balance_vnd: user.balance_vnd, balance_usd: +(Number(user.balance_vnd) / C.USD_RATE).toFixed(2) } }); }
     const logs = (await db.getArr("logs")).filter((l) => l.user_id === user.id);
     const tok = (l) => Number(l.input_tokens || 0) + Number(l.output_tokens || 0);
     const agg = (arr) => ({ reqs: arr.length, input_tokens: arr.reduce((s, l) => s + Number(l.input_tokens || 0), 0), output_tokens: arr.reduce((s, l) => s + Number(l.output_tokens || 0), 0), cache_tokens: arr.reduce((s, l) => s + Number(l.cache_tokens || 0), 0), tokens: arr.reduce((s, l) => s + tok(l), 0), cost: +arr.reduce((s, l) => s + Number(l.cost_vnd || 0), 0).toFixed(4) });
@@ -687,12 +700,14 @@ async function apiRoutes(req, env, db, url, path, method, C) {
       return { ...k, reqs: x.reqs, tokens: x.tokens, cost: +x.cost.toFixed(2), today_reqs: x.today_reqs, today_tokens: x.today_tokens, today_cost: +x.today_cost.toFixed(2), month_reqs: x.month_reqs, month_tokens: x.month_tokens, month_cost: +x.month_cost.toFixed(2), spent_month_vnd: +x.month_cost.toFixed(2) };
     });
     const recent = logs.slice(-10).reverse();
-    return RETURN_JSON({
+    const __ov = {
       user: { id: user.id, name: user.name || user.email.split("@")[0], email: user.email, balance_vnd: user.balance_vnd, balance_usd: +(Number(user.balance_vnd) / C.USD_RATE).toFixed(2), role: user.role },
       kpi: { requests: all.reqs, input_tokens: all.input_tokens, output_tokens: all.output_tokens, cache_tokens: all.cache_tokens, cache_hit_rate: all.input_tokens > 0 ? Math.round((all.cache_tokens / all.input_tokens) * 1000) / 10 : 0, total_cost_vnd: all.cost, total_tokens: all.tokens },
       today, month, year, all,
       series: days, months, years, byModel, byKey, recent, keys: byKey.map((k) => ({ ...k })),
-    });
+    };
+    OVERVIEW_CACHE.set(user.id, { t: Date.now(), d: __ov });
+    return RETURN_JSON(__ov);
   }
 
   // ---- REQUESTS LOG ----
@@ -807,6 +822,7 @@ async function apiRoutes(req, env, db, url, path, method, C) {
     await db.pushArr("txs", { id: txId, tx_ref: txRef, user_id: uid, amount_vnd: amount, description: desc, created_at: db.nowIso(), source: "sepay" });
     const fresh = await db.getUser(uid);
     fresh.balance_vnd = Number(fresh ? fresh.balance_vnd : target.balance_vnd || 0) + amount;
+    OVERVIEW_CACHE.delete(uid);
     await db.putUser(fresh || target);
     return RETURN_JSON({ ok: true, duplicate: false, tx_ref: txRef, user_id: uid, amount_vnd: amount });
   }
@@ -876,6 +892,7 @@ async function adminRoutes(req, env, db, url, p, method, user, C, safeJson) {
     if (!u) return RETURN_JSON({ error: "Không tìm thấy user" }, 404);
     u.balance_vnd = Math.max(0, Number(u.balance_vnd || 0) + amount);
     await db.putUser(u);
+    OVERVIEW_CACHE.delete(id);
     const txId = await db.nextId("tx");
     await db.pushArr("txs", { id: txId, tx_ref: `ADMIN_${Date.now()}_${id}`, user_id: id, amount_vnd: amount, description: `Admin ${amount > 0 ? "cộng" : "trừ"} số dư`, created_at: db.nowIso() });
     return RETURN_JSON({ ok: true, balance_vnd: u.balance_vnd });
