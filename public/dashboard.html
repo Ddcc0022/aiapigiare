@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Bảng điều khiển — AIApiGiare API</title>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
-  <link rel="stylesheet" href="style.css?v=8" />
-  <link rel="stylesheet" href="dashboard.css?v=8" />
+  <link rel="stylesheet" href="style.css?v=9" />
+  <link rel="stylesheet" href="dashboard.css?v=9" />
 </head>
 <body>
   <div class="dash">
@@ -58,6 +58,15 @@
           <div class="kpi-card"><div class="kpi-label">Đã dùng hôm nay</div><div class="kpi-value" id="kpiTodayCost">₫0</div><div class="kpi-sub" id="kpiTodaySub">0 token</div></div>
           <div class="kpi-card"><div class="kpi-label">Tổng đã dùng</div><div class="kpi-value" id="kpiTotalCost">₫0</div><div class="kpi-sub" id="kpiTotalSub">0 token</div></div>
           <div class="kpi-card"><div class="kpi-label">Tổng token</div><div class="kpi-value" id="kpiTokens">0</div><div class="kpi-sub" id="kpiTokenSub">in 0 · out 0</div></div>
+        </div>
+        <div class="api-banner" style="margin-bottom:14px">
+          <div class="api-banner-label"><span class="api-dot" aria-hidden="true"></span><strong>API Base URL của bạn</strong><span class="muted mono">— dùng làm <code class="ic">base_url</code> (chuẩn OpenAI)</span></div>
+          <div class="api-banner-row">
+            <code class="api-url" id="dashApiUrl">https://aiapigiare.pages.dev/v1</code>
+            <button type="button" class="btn btn-dark btn-sm" data-copy="https://aiapigiare.pages.dev/v1">Copy</button>
+            <a href="/dashboard#view-keys" class="btn btn-outline btn-sm">Lấy API Key</a>
+          </div>
+          <div class="api-banner-meta mono"><span>POST <b>/v1/chat/completions</b></span><span>GET <b>/v1/models</b></span><span>Auth: <b>Bearer aigiare_sk_…</b></span></div>
         </div>
         <div class="panel" style="margin-bottom:14px">
           <div class="panel-head">

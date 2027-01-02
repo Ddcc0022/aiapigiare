@@ -350,3 +350,31 @@ input[type="range"] { width: 100%; accent-color: var(--amber); }
   .field-row { grid-template-columns: 1fr; }
 }
 
+
+/* ---------- API base URL banner (hiển thị nổi bật) ---------- */
+.api-banner-section { padding: 18px 0 6px; }
+.api-banner {
+  border: 1px solid rgba(62, 230, 208, .35);
+  border-radius: var(--radius);
+  background: linear-gradient(180deg, rgba(62, 230, 208, .07), rgba(11, 13, 16, .6));
+  padding: 16px 18px;
+  box-shadow: var(--shadow);
+}
+.api-banner-label { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 13px; margin-bottom: 10px; }
+.api-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); box-shadow: 0 0 0 4px rgba(52, 211, 153, .18); }
+.api-banner-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.api-url {
+  flex: 1 1 320px; min-width: 0;
+  font-family: var(--mono); font-size: clamp(13px, 1.6vw, 16px);
+  color: var(--cyan); background: #050607; border: 1px solid var(--line);
+  border-radius: 10px; padding: 11px 14px; overflow-wrap: anywhere; user-select: all;
+}
+.api-banner-meta { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 10px; font-size: 11.5px; color: var(--muted); }
+.api-banner-meta b { color: var(--ink); font-weight: 600; }
+.sb-url { color: var(--cyan); }
+.sb-copy { background: transparent; border: 1px solid var(--line-2); color: var(--muted); border-radius: 6px; padding: 1px 7px; font-size: 11px; cursor: pointer; }
+.sb-copy:hover { color: var(--cyan); border-color: var(--cyan); }
+@media (max-width: 640px) {
+  .api-url { flex: 1 1 100%; font-size: 12.5px; padding: 10px 12px; }
+  .api-banner-row .btn { flex: 1 1 auto; justify-content: center; }
+}

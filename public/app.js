@@ -97,6 +97,26 @@ if (heroCodeEl) {
   });
 }
 
+// ---------- Copy API base URL (banner + statusbar) ----------
+document.addEventListener("click", async (e) => {
+  const el = e.target.closest("[data-copy]");
+  if (!el) return;
+  const text = el.getAttribute("data-copy") || "";
+  if (!text) return;
+  const old = el.textContent;
+  try {
+    await navigator.clipboard.writeText(text);
+  } catch {
+    const ta = document.createElement("textarea");
+    ta.value = text; document.body.appendChild(ta); ta.select();
+    try { document.execCommand("copy"); } catch {}
+    ta.remove();
+  }
+  el.textContent = "Đã copy ✓";
+  el.classList.add("copied");
+  setTimeout(() => { el.textContent = old; el.classList.remove("copied"); }, 1600);
+});
+
 // ---------- Leaderboard ----------
 const LEADERBOARD = [
   { name: "Copilot Fusion (max)", vendor: "GitHub Copilot", overall: 95, coding: 96, reasoning: 93, speed: 72, value: 62, context: "1M", price: "130.000đ / 520.000đ" },

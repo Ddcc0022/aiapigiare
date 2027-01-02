@@ -113,6 +113,16 @@ function syncBalance(u) {
   if ($("memoText2")) $("memoText2").textContent = `SEVQR NAP ${u.id}`;
 }
 
+// ---------- Copy API base URL (bất kỳ nút [data-copy]) ----------
+document.addEventListener("click", async (e) => {
+  const el = e.target.closest("[data-copy]"); if (!el) return;
+  const text = el.getAttribute("data-copy") || ""; if (!text) return;
+  const old = el.textContent;
+  try { await navigator.clipboard.writeText(text); } catch { toast("Không sao chép được"); return; }
+  el.textContent = "Đã copy ✓";
+  setTimeout(() => { el.textContent = old; }, 1600);
+});
+
 // ---------- Overview ----------
 async function loadOverview() {
   try { const d = await api("/api/overview"); state.overview = d; syncBalance(d.user); renderOverview(); try { localStorage.setItem("nw_overview_cache", JSON.stringify({ t: Date.now(), d })); } catch (ev) {} } catch (e) {}
