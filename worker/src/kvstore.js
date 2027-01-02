@@ -135,8 +135,12 @@ export function kvStore(KV) {
     return out;
   }
 
+  const kvGet = async (k) => await KV.get(String(k));
+  const kvPut = async (k, v, opts) => { await KV.put(String(k), String(v), opts || {}); return true; };
+  const kvDel = async (k) => { await KV.delete(String(k)); return true; };
+  const delUser = async (id) => { await KV.delete("u:" + id); return true; };
   return {
-    KV, nextId, nowIso,
+    KV, kvGet, kvPut, kvDel, delUser, nextId, nowIso,
     getModels, putModels,
     getUser, getUserByEmail, putUser, listUsers,
     getKey, getKeyByValue, putKey, delKey, listKeys,

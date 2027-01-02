@@ -3,6 +3,7 @@
 // DB: KV (kvstore.js) — chạy 100% free, không ngủ
 // ============================================================
 import { kvStore } from "./kvstore.js";
+import { d1Store } from "./d1store.js";
 
 const P2 = (s) => { try { return JSON.parse(s); } catch { return null; } };
 const enc = new TextEncoder();
@@ -128,7 +129,7 @@ let MIGRATE_DONE = false;
 async function ensureSeed(env, db) {
   if (SEED_DONE) return;
   // Nhanh: chỉ đọc 1 key cờ "seeded" trước (1 KV read); nếu đã seed thì bỏ qua toàn bộ
-  const flag = await env.KV.get("seeded");
+  const flag = await db.kvGet("seeded");
   if (flag) { SEED_DONE = true; return; }
   let models = await db.getModels();
   if (!models.length) { models = DEFAULT_MODELS.map((m) => ({ ...m, price_version: 4 })); await db.putModels(models); }
@@ -156,7 +157,7 @@ async function ensureSeed(env, db) {
     await db.putKey({ id: kid, user_id: id, name: "Key demo", key_value: "aigiare_sk_" + randHex(16), status: "active", created_at: db.nowIso() });
   }
   // Đặt cờ đã seed để các request sau bỏ qua bước này (nhanh hơn)
-  try { await env.KV.put("seeded", "1"); } catch {}
+  try { await db.kvPut("seeded", "1"); } catch {}
   SEED_DONE = true;
 }
 
@@ -169,7 +170,7 @@ async function handle(req, env, ctx) {
   const method = req.method;
   const C = cfg(env);
   if (path === "/health") return RETURN_JSON({ ok: true, service: "neonwhale", edge: true, db: "kv", ts: Date.now() });
-  const db = kvStore(env.KV);
+  const db = env.DB ? d1Store(env.DB) : kvStore(env.KV);
   await ensureSeed(env, db);
   await migratePrices(db);
 
@@ -440,12 +441,12 @@ async function chatCompletions(req, env, db, C, url) {
   if (Number(k.rpm_limit) > 0) {
     const rk = "rl:k" + k.id;
     const cur = { t: Math.floor(Date.now() / 1000), c: 1 };
-    const prev = P2(await env.KV.get(rk));
+    const prev = P2(await db.kvGet(rk));
     if (prev && cur.t - prev.t < 60) {
       if (prev.c >= Number(k.rpm_limit)) return RETURN_JSON({ error: { message: `Vượt giới hạn ${k.rpm_limit} RPM cho key này`, type: "rate_limit" } }, 429);
       cur.c = prev.c + 1; cur.t = prev.t;
     }
-    try { await env.KV.put(rk, JSON.stringify(cur), { expirationTtl: 120 }); } catch {}
+    try { await db.kvPut(rk, JSON.stringify(cur)); } catch {}
   }
   const u = await db.getUser(k.user_id);
   if (!u || u.status !== "active") return RETURN_JSON({ error: { message: "Tài khoản bị khóa", type: "auth_error" } }, 403);
@@ -677,15 +678,15 @@ async function apiRoutes(req, env, db, url, path, method, C) {
     if (C.GMAIL_ONLY && email && !/@gmail\.com$/i.test(email)) return RETURN_JSON({ error: "Chỉ cho phép @gmail.com" }, 400);
     const ip = req.headers.get("CF-Connecting-IP") || "0";
     const rlKey = "rl:login:" + email;
-    { const prev = P2(await env.KV.get(rlKey));
+    { const prev = P2(await db.kvGet(rlKey));
       if (prev && prev.n >= 10 && Date.now() - prev.t < 600000) return RETURN_JSON({ error: "Quá nhiều lần đăng nhập sai, thử lại sau 10 phút" }, 429); }
     const user = await db.getUserByEmail(email);
     if (!user || !(await verifyPassword(b.password || "", user.password_hash))) {
-      try { const prev = P2(await env.KV.get(rlKey)) || { n: 0, t: Date.now() }; if (Date.now() - prev.t > 600000) { prev.n = 0; prev.t = Date.now(); } prev.n++; await env.KV.put(rlKey, JSON.stringify(prev), { expirationTtl: 900 }); } catch {}
+      try { const prev = P2(await db.kvGet(rlKey)) || { n: 0, t: Date.now() }; if (Date.now() - prev.t > 600000) { prev.n = 0; prev.t = Date.now(); } prev.n++; await db.kvPut(rlKey, JSON.stringify(prev)); } catch {}
       return RETURN_JSON({ error: "Sai email hoặc mật khẩu" }, 401);
     }
     if (user.status !== "active") return RETURN_JSON({ error: "Tài khoản đã bị khóa" }, 403);
-    try { await env.KV.delete(rlKey); } catch {}
+    try { await db.kvDel(rlKey); } catch {}
     const { token, days } = await createSession(db, env, C, user.id, b.remember !== false);
     return RETURN_JSON({ ok: true, user: { id: user.id, email: user.email, name: user.name, balance_vnd: user.balance_vnd, role: user.role, default_model: user.default_model }, token }, 200, { "Set-Cookie": sessionCookie(token, days) });
   }
@@ -1202,7 +1203,7 @@ async function adminRoutes(req, env, db, url, p, method, user, C, safeJson) {
       if (!isLoginId(ne)) return RETURN_JSON({ error: "Email hoặc tên đăng nhập không hợp lệ" }, 400);
       const ex = await db.getUserByEmail(ne);
       if (ex && ex.id !== u.id) return RETURN_JSON({ error: "Email đã được dùng bởi user khác" }, 409);
-      if (u.email && u.email.toLowerCase() !== ne) { try { await env.KV.delete("email:" + u.email.toLowerCase()); } catch {} }
+      if (u.email && u.email.toLowerCase() !== ne) { try { ; } catch {} }
       u.email = ne;
     }
     if (typeof b.password === "string" && b.password) {
@@ -1217,8 +1218,8 @@ async function adminRoutes(req, env, db, url, p, method, user, C, safeJson) {
     const id = Number(p.split("/").pop());
     const u = await db.getUser(id);
     if (!u) return RETURN_JSON({ error: "Không tìm thấy user" }, 404);
-    await env.KV.delete("u:" + id);
-    await env.KV.delete("email:" + String(u.email || "").toLowerCase());
+    await db.delUser(id);
+    ;
     const keys = (await db.listKeys()).filter((k) => k.user_id === id);
     for (const k of keys) await db.delKey(k);
     const chats = (await db.listChats()).filter((c) => c.user_id === id);

@@ -3,6 +3,9 @@
   "pages_build_output_dir": "./public",
   "compatibility_date": "2026-01-01",
   "compatibility_flags": ["nodejs_compat"],
+  "d1_databases": [
+    { "binding": "DB", "database_name": "aiapigiare-db", "database_id": "a7551490-0c2a-4041-b717-b242df02d336" }
+  ],
   "kv_namespaces": [
     { "binding": "KV", "id": "fba73837b8754bf79bf93f72a9b1198b" }
   ],

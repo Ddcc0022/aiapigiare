@@ -1,0 +1,1 @@
+SELECT (SELECT COUNT(*) FROM users) AS users, (SELECT COUNT(*) FROM api_keys) AS keys, (SELECT COUNT(*) FROM models) AS models, (SELECT COUNT(*) FROM logs) AS logs, (SELECT COUNT(*) FROM txs) AS txs, (SELECT balance_vnd FROM users WHERE id=10) AS bal10;
