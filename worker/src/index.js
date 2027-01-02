@@ -330,6 +330,61 @@ async function apiRoutes(req, env, db, url, path, method, C) {
   const p = path;
   const safeJson = async () => (await req.json().catch(() => ({}))) || {};
 
+  // ---- MEOAI PUBLIC INSIGHTS (proxy, public + cache 60s) ----
+  // 3 tính năng học theo meoai.top: xếp hạng model, trạng thái model, catalog model.
+  if (p === "/api/meoai/leaderboard" && method === "GET") {
+    let cached = null;
+    try { cached = await caches.default.match(new Request(url.origin + "/api/meoai/leaderboard?period=" + (url.searchParams.get("period") || "24h"))); } catch {}
+    if (cached) return cached;
+    const period = (url.searchParams.get("period") || "24h").toLowerCase();
+    const allowed = ["1h", "24h", "7d", "30d", "all"];
+    const per = allowed.includes(period) ? period : "24h";
+    const sort = url.searchParams.get("sort") || "requests";
+    const mode = url.searchParams.get("mode") || "models";
+    const up = "https://meoai.top/api/public/model-leaderboard?period=" + encodeURIComponent(per) + "&sort=" + encodeURIComponent(sort) + "&mode=" + encodeURIComponent(mode);
+    try {
+      const r = await fetch(up, { headers: { "accept": "application/json", "user-agent": "aiapigiare-gateway" } });
+      if (!r.ok) return RETURN_JSON({ error: "Không lấy được dữ liệu xếp hạng (upstream " + r.status + ")" }, 502);
+      const data = await r.json();
+      const resp = RETURN_JSON(data, 200, { "Cache-Control": "public, max-age=60, s-maxage=60" });
+      try { await caches.default.put(new Request(url.origin + "/api/meoai/leaderboard?period=" + per), resp.clone()); } catch {}
+      return resp;
+    } catch (e) { return RETURN_JSON({ error: "Không lấy được dữ liệu xếp hạng" }, 502); }
+  }
+  if (p === "/api/meoai/status" && method === "GET") {
+    let cached = null;
+    try { cached = await caches.default.match(new Request(url.origin + "/api/meoai/status")); } catch {}
+    if (cached) return cached;
+    try {
+      const r = await fetch("https://api.meoai.top/v1/models/status", { headers: { "accept": "application/json", "user-agent": "aiapigiare-gateway" } });
+      if (!r.ok) return RETURN_JSON({ error: "Không lấy được dữ liệu trạng thái (upstream " + r.status + ")" }, 502);
+      const data = await r.json();
+      const resp = RETURN_JSON(data, 200, { "Cache-Control": "public, max-age=20, s-maxage=20" });
+      try { await caches.default.put(new Request(url.origin + "/api/meoai/status"), resp.clone()); } catch {}
+      return resp;
+    } catch (e) { return RETURN_JSON({ error: "Không lấy được dữ liệu trạng thái" }, 502); }
+  }
+  if ((p === "/api/meoai/models" || p === "/api/meoai/catalog") && method === "GET") {
+    let cached = null;
+    try { cached = await caches.default.match(new Request(url.origin + "/api/meoai/models")); } catch {}
+    if (cached) return cached;
+    try {
+      const r = await fetch("https://meoai.top/api/public/models", { headers: { "accept": "application/json", "user-agent": "aiapigiare-gateway" } });
+      if (!r.ok) return RETURN_JSON({ error: "Không lấy được catalog model (upstream " + r.status + ")" }, 502);
+      const data = await r.json();
+      const list = (data.models || []).map((m) => ({
+        id: m.id, name: m.name, provider: m.providerName || m.providerId || "", provider_slug: m.providerSlug || m.providerId || "",
+        context_tokens: m.contextTokens || 0, context_label: m.contextLabel || "", max_output_tokens: m.maxOutputTokens || 0, max_output_label: m.maxOutputLabel || "",
+        input_per_1m: Number(m.inputVndPer1M || 0), output_per_1m: Number(m.outputVndPer1M || 0), cache_per_1m: Number(m.cacheReadVndPer1M || 0),
+        is_free: !!m.isFree, vision: !!m.vision, reasoning: !!m.reasoning, tools: !!m.tools, jailbreak: m.isJailbreak === true || /-jb$/.test(m.id),
+        best_for: m.bestFor || [], description: m.description || "", icon_url: m.iconUrl || null, enabled: m.enabled !== false,
+      }));
+      const resp = RETURN_JSON({ models: list, generated_at: new Date().toISOString(), currency: "VND" }, 200, { "Cache-Control": "public, max-age=60, s-maxage=60" });
+      try { await caches.default.put(new Request(url.origin + "/api/meoai/models"), resp.clone()); } catch {}
+      return resp;
+    } catch (e) { return RETURN_JSON({ error: "Không lấy được catalog model" }, 502); }
+  }
+
   // ---- AUTH ----
   if (p === "/api/auth/register" && method === "POST") {
     const b = await safeJson();

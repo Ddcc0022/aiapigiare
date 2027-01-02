@@ -36,3 +36,6 @@
   .adm-main { padding: 16px 14px 50px; }
 }
 
+
+.adm-toolbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.adm-toolbar .input { min-width: 180px; }

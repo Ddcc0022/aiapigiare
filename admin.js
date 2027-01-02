@@ -34,6 +34,7 @@ function switchAdm(view) {
   if (view === "transactions") loadTx();
   if (view === "giftcodes") loadGc();
   if (view === "models") loadModelsAdmin();
+  if (view === "leaderboard" || view === "status" || view === "catalog") { if (window.AdminInsights) window.AdminInsights.enter(view); }
 }
 document.querySelectorAll(".nav-item[data-adm-view]").forEach((b) => b.addEventListener("click", () => switchAdm(b.dataset.admView)));
 $("admLogout").addEventListener("click", async () => { await api("/api/auth/logout", { method: "POST" }).catch(() => {}); location.href = "/"; });

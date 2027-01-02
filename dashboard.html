@@ -25,6 +25,9 @@
       <div class="nav-section">Theo dõi &amp; Tài liệu</div>
       <button class="nav-item" data-view="logs">≡ Nhật ký &amp; Thống kê</button>
       <button class="nav-item" data-view="models">◉ Model &amp; Bảng giá</button>
+      <button class="nav-item" data-view="leaderboard">↗ Xếp hạng Model AI</button>
+      <button class="nav-item" data-view="status">● Trạng thái Model</button>
+      <button class="nav-item" data-view="catalog">▦ Danh mục Model</button>
       <button class="nav-item" data-view="docs">¶ Tài liệu API</button>
       <div class="nav-section">Cá nhân</div>
       <button class="nav-item" data-view="profile">◉ Hồ sơ của tôi</button>
@@ -345,6 +348,99 @@
         </div>
       </section>
 
+
+      <!-- VIEW: LEADERBOARD -->
+      <section class="view" id="view-leaderboard">
+        <div class="panel" style="margin-bottom:14px">
+          <div class="ins-toolbar">
+            <div class="ins-seg" id="lbPeriod">
+              <button class="active" data-period="24h">24 giờ</button>
+              <button data-period="7d">7 ngày</button>
+              <button data-period="30d">30 ngày</button>
+              <button data-period="all">Tất cả</button>
+            </div>
+            <div class="ins-seg" id="lbSort">
+              <button class="active" data-sort="requests">Dùng nhiều nhất</button>
+              <button data-sort="tokens">Tổng Token</button>
+              <button data-sort="output">Token đầu ra</button>
+              <button data-sort="cacheHitPct">Cache Hit %</button>
+              <button data-sort="ttft">TTFT thấp nhất</button>
+              <button data-sort="successRatePct">Ổn định SLA</button>
+            </div>
+            <button class="btn btn-outline btn-sm" id="lbRefresh">Làm mới</button>
+          </div>
+          <div class="ins-kpis" id="lbKpis">
+            <div class="ins-kpi"><div class="lbl">Model #1</div><div class="val" id="lbTopName">—</div><div class="sub" id="lbTopShare">—</div></div>
+            <div class="ins-kpi"><div class="lbl">Tổng lượt gọi AI</div><div class="val" id="lbTotalReq">—</div><div class="sub" id="lbReq1h">—</div></div>
+            <div class="ins-kpi"><div class="lbl">Tổng Token xử lý</div><div class="val" id="lbTotalTok">—</div><div class="sub" id="lbTokSplit">—</div></div>
+            <div class="ins-kpi"><div class="lbl">TTFT p50 toàn mạng</div><div class="val" id="lbTtft">—</div><div class="sub" id="lbSla">—</div></div>
+          </div>
+          <div class="table-scroll">
+            <table class="data-table ins-table">
+              <thead><tr><th>#</th><th>Model &amp; Provider</th><th>Lượt gọi &amp; Thị phần</th><th>Token (In / Out / Cache)</th><th>TTFT / Tốc độ / SLA</th><th>Giá / 1M (VND)</th></tr></thead>
+              <tbody id="lbBody"><tr><td colspan="6" class="empty-cell">Đang tải bảng xếp hạng…</td></tr></tbody>
+            </table>
+          </div>
+          <p class="ins-note" id="lbNote">Dữ liệu realtime lấy từ meoai.top (mới nhất mỗi 60 giây).</p>
+        </div>
+      </section>
+
+      <!-- VIEW: STATUS -->
+      <section class="view" id="view-status">
+        <div class="panel" style="margin-bottom:14px">
+          <div class="panel-head">
+            <h3>Trạng thái Model trực tiếp <span class="mono muted" style="font-size:11px;font-weight:400">(15 phút gần nhất)</span></h3>
+            <button class="btn btn-outline btn-sm" id="stRefresh">Làm mới</button>
+          </div>
+          <div class="ins-kpis">
+            <div class="ins-kpi"><div class="lbl">Tỷ lệ thành công (15p)</div><div class="val" id="stSuccess">—</div><div class="sub" id="stSuccessSub">—</div></div>
+            <div class="ins-kpi"><div class="lbl">Tổng Request (15p)</div><div class="val" id="stRequests">—</div><div class="sub" id="stRequestsSub">—</div></div>
+            <div class="ins-kpi"><div class="lbl">TTFT thực tế (p50)</div><div class="val" id="stTtft">—</div><div class="sub" id="stTtftSub">—</div></div>
+            <div class="ins-kpi"><div class="lbl">Model trực tuyến</div><div class="val" id="stOnline">—</div><div class="sub" id="stOnlineSub">—</div></div>
+          </div>
+          <div id="stOverall" class="ins-pill ok" style="display:inline-block">Đang kiểm tra…</div>
+          <div class="table-scroll" style="margin-top:12px">
+            <table class="data-table ins-table">
+              <thead><tr><th>Model</th><th>Trạng thái</th><th>Thành công</th><th>Request</th><th>TTFT p50 / p95</th><th>Latency TB</th><th>Cache hit</th><th>15p gần nhất</th></tr></thead>
+              <tbody id="stBody"><tr><td colspan="8" class="empty-cell">Đang tải trạng thái…</td></tr></tbody>
+            </table>
+          </div>
+          <p class="ins-note" id="stNote">Cập nhật mỗi 20 giây · chỉ tính lỗi hệ thống 5xx vào tỷ lệ khả dụng.</p>
+        </div>
+      </section>
+
+      <!-- VIEW: CATALOG -->
+      <section class="view" id="view-catalog">
+        <div class="panel" style="margin-bottom:14px">
+          <div class="panel-head">
+            <h3>Danh mục Model AI</h3>
+            <span class="mono muted" style="font-size:11px">Giá gốc meoai (USD·VND) — web mình đang bán ×2, xem tab Model &amp; Bảng giá để biết giá bán</span>
+          </div>
+          <div class="ins-toolbar">
+            <input class="input" id="catSearch" placeholder="Tìm model, provider…" />
+            <select class="input" id="catProvider"><option value="">Tất cả nhà cung cấp</option></select>
+            <div class="ins-seg" id="catFlags">
+              <button class="active" data-flag="">Tất cả</button>
+              <button data-flag="is_free">Miễn phí</button>
+              <button data-flag="vision">Đọc ảnh</button>
+              <button data-flag="reasoning">Suy luận</button>
+              <button data-flag="tools">Gọi công cụ</button>
+              <button data-flag="jailbreak">Jailbreak</button>
+              <button data-flag="ctx1m">Ngữ cảnh 1M+</button>
+            </div>
+            <button class="btn btn-outline btn-sm" id="catReset">Đặt lại bộ lọc</button>
+          </div>
+          <div class="ins-kpis" id="catKpis">
+            <div class="ins-kpi"><div class="lbl">Model</div><div class="val" id="catCount">—</div><div class="sub" id="catCountSub">—</div></div>
+            <div class="ins-kpi"><div class="lbl">Nhà cung cấp</div><div class="val" id="catProviders">—</div><div class="sub">đang cung cấp trên meoai</div></div>
+            <div class="ins-kpi"><div class="lbl">Ngữ cảnh lớn nhất</div><div class="val" id="catCtxMax">—</div><div class="sub">token tối đa</div></div>
+            <div class="ins-kpi"><div class="lbl">Giá gốc thấp nhất / 1M</div><div class="val" id="catMinPrice">—</div><div class="sub">input · chưa nhân hệ số lời</div></div>
+          </div>
+          <div class="ins-card-grid" id="catGrid"><div class="ins-empty">Đang tải danh mục model…</div></div>
+          <p class="ins-note" id="catNote"></p>
+        </div>
+      </section>
+
       <!-- VIEW: DOCS -->
       <section class="view" id="view-docs">
         <div class="panel">
@@ -372,7 +468,8 @@
   </div>
 
   <div class="toast-stack" id="toastStack"></div>
-  <script src="dashboard.js"></script>
+  <script src="insights.js?v=5"></script>
+  <script src="dashboard.js?v=5"></script>
 </body>
 </html>
 

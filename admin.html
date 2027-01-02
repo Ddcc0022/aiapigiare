@@ -25,6 +25,9 @@
       <button class="nav-item" data-adm-view="transactions">₫ Giao dịch nạp</button>
       <button class="nav-item" data-adm-view="giftcodes">✻ Gift Codes</button>
       <button class="nav-item" data-adm-view="models">◈ Models &amp; Giá</button>
+      <button class="nav-item" data-adm-view="leaderboard">↗ Xếp hạng Model AI</button>
+      <button class="nav-item" data-adm-view="status">● Trạng thái Model</button>
+      <button class="nav-item" data-adm-view="catalog">▦ Danh mục Model</button>
       <div class="adm-side-foot" style="margin-top:auto;border-top:1px solid var(--line);padding-top:12px">
         <button class="nav-item" onclick="location.href='/dashboard'">← Về trang khách</button>
         <button class="nav-item" id="admLogout">⏻ Đăng xuất</button>
@@ -154,11 +157,79 @@
         </div>
       </section>
 
+
+      <!-- LEADERBOARD -->
+      <section class="adm-view" id="adm-leaderboard">
+        <div class="adm-panel">
+          <div class="adm-panel-head">
+            <h3>Xếp hạng Model AI realtime (meoai.top)</h3>
+            <div class="adm-toolbar">
+              <div class="ins-seg" id="albPeriod">
+                <button class="active" data-period="24h">24 giờ</button>
+                <button data-period="7d">7 ngày</button>
+                <button data-period="30d">30 ngày</button>
+                <button data-period="all">Tất cả</button>
+              </div>
+              <button class="btn btn-outline btn-sm" id="albRefresh">Làm mới</button>
+            </div>
+          </div>
+          <div class="ins-kpis" style="margin:12px 0">
+            <div class="ins-kpi"><div class="lbl">Tổng lượt gọi AI</div><div class="val" id="albTotalReq">—</div><div class="sub" id="albReq1h">—</div></div>
+            <div class="ins-kpi"><div class="lbl">Tổng Token</div><div class="val" id="albTotalTok">—</div><div class="sub" id="albTokSplit">—</div></div>
+            <div class="ins-kpi"><div class="lbl">Cache Hit TB</div><div class="val" id="albCache">—</div><div class="sub">toàn sàn</div></div>
+            <div class="ins-kpi"><div class="lbl">TTFT p50 toàn mạng</div><div class="val" id="albTtft">—</div><div class="sub" id="albSla">—</div></div>
+          </div>
+          <div class="table-scroll">
+            <table class="data-table ins-table">
+              <thead><tr><th>#</th><th>Model &amp; Provider</th><th>Lượt gọi &amp; Thị phần</th><th>Token (In / Out / Cache)</th><th>TTFT / Tốc độ / SLA</th><th>Giá gốc / 1M</th></tr></thead>
+              <tbody id="albBody"><tr><td colspan="6" class="empty-cell">Đang tải…</td></tr></tbody>
+            </table>
+          </div>
+          <p class="ins-note" id="albNote"></p>
+        </div>
+      </section>
+
+      <!-- STATUS -->
+      <section class="adm-view" id="adm-status">
+        <div class="adm-panel">
+          <div class="adm-panel-head"><h3>Trạng thái Model trực tiếp (15 phút)</h3><button class="btn btn-outline btn-sm" id="astRefresh">Làm mới</button></div>
+          <div class="ins-kpis" style="margin:12px 0">
+            <div class="ins-kpi"><div class="lbl">Tỷ lệ thành công</div><div class="val" id="astSuccess">—</div><div class="sub" id="astSuccessSub">—</div></div>
+            <div class="ins-kpi"><div class="lbl">Tổng Request</div><div class="val" id="astRequests">—</div><div class="sub" id="astRequestsSub">—</div></div>
+            <div class="ins-kpi"><div class="lbl">TTFT p50</div><div class="val" id="astTtft">—</div><div class="sub" id="astTtftSub">—</div></div>
+            <div class="ins-kpi"><div class="lbl">Model trực tuyến</div><div class="val" id="astOnline">—</div><div class="sub" id="astOnlineSub">—</div></div>
+          </div>
+          <div class="table-scroll">
+            <table class="data-table ins-table">
+              <thead><tr><th>Model</th><th>Trạng thái</th><th>Thành công</th><th>Request</th><th>TTFT p50 / p95</th><th>Latency TB</th><th>Cache hit</th></tr></thead>
+              <tbody id="astBody"><tr><td colspan="7" class="empty-cell">Đang tải…</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- CATALOG -->
+      <section class="adm-view" id="adm-catalog">
+        <div class="adm-panel">
+          <div class="adm-panel-head">
+            <h3>Danh mục Model trên meoai.top (giá gốc)</h3>
+            <div class="adm-toolbar">
+              <input class="input" id="acatSearch" placeholder="Tìm model…" />
+              <select class="input" id="acatProvider"><option value="">Tất cả nhà cung cấp</option></select>
+            </div>
+          </div>
+          <div class="ins-card-grid" id="acatGrid" style="margin-top:12px"><div class="ins-empty">Đang tải…</div></div>
+          <p class="ins-note" id="acatNote"></p>
+        </div>
+      </section>
+
     </main>
   </div>
 
   <div class="toast-stack" id="toastStack"></div>
-  <script src="admin.js"></script>
+  <script src="insights.js?v=5"></script>
+  <script src="admin-insights.js?v=5"></script>
+  <script src="admin.js?v=5"></script>
 </body>
 </html>
 

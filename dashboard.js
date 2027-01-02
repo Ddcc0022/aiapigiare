@@ -12,6 +12,9 @@ const VIEW_META = {
   profile: { title: "Hồ sơ của tôi", sub: "Quản lý thông tin cá nhân, mật khẩu và phiên đăng nhập." },
   settings: { title: "Cài đặt", sub: "Cấu hình hồ sơ, model mặc định và giao diện." },
   docs: { title: "Tài liệu API", sub: "Hướng dẫn tích hợp chuẩn OpenAI SDK trỏ về gateway." },
+  leaderboard: { title: "Xếp hạng Model AI", sub: "Realtime: lượt gọi, thị phần, token, TTFT p50/p90, SLA của từng model." },
+  status: { title: "Trạng thái Model", sub: "Tỷ lệ thành công, TTFT và uptime 15 phút gần nhất của các model." },
+  catalog: { title: "Danh mục Model", sub: "Toàn bộ model trên meoai.top: giá gốc, ngữ cảnh, khả năng (vision, tools, reasoning)." },
 };
 const state = { user: null, overview: null, models: [], chats: [], activeChatId: null, activeChatMessages: [], logPage: 1, logLimit: 20, logModel: "" };
 const $ = (id) => document.getElementById(id);
@@ -53,6 +56,7 @@ function switchView(view) {
   if (view === "giftcode") loadGiftHistory();
   if (view === "profile") loadProfile();
   if (view === "settings") loadSettings();
+  if (view === "leaderboard" || view === "status" || view === "catalog") { if (window.Insights) window.Insights.enter(view); }
 }
 document.querySelectorAll(".nav-item[data-view]").forEach((b) => b.addEventListener("click", () => switchView(b.dataset.view)));
 $("adminLink").addEventListener("click", () => (location.href = "/admin"));
