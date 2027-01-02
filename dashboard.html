@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Bảng điều khiển — AIApiGiare API</title>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
-  <link rel="stylesheet" href="style.css" />
-  <link rel="stylesheet" href="dashboard.css" />
+  <link rel="stylesheet" href="style.css?v=8" />
+  <link rel="stylesheet" href="dashboard.css?v=8" />
 </head>
 <body>
   <div class="dash">
@@ -21,7 +21,6 @@
       <button class="nav-item" data-view="playground">◈ AI Chat Playground</button>
       <button class="nav-item" data-view="keys">⚷ API Keys</button>
       <button class="nav-item" data-view="topup">₫ Nạp tiền</button>
-      <button class="nav-item" data-view="giftcode">✻ Gift Code</button>
       <div class="nav-section">Theo dõi &amp; Tài liệu</div>
       <button class="nav-item" data-view="logs">≡ Nhật ký &amp; Thống kê</button>
       <button class="nav-item" data-view="models">◉ Model &amp; Bảng giá</button>
@@ -56,14 +55,36 @@
       <section class="view active" id="view-overview">
         <div class="kpi-grid">
           <div class="kpi-card"><div class="kpi-label">Số dư ví</div><div class="kpi-value" id="kpiBalance">₫0</div><div class="kpi-sub" id="kpiBalanceUsd">0đ</div></div>
-          <div class="kpi-card"><div class="kpi-label">Tổng request</div><div class="kpi-value" id="kpiRequests">0</div><div class="kpi-sub">toàn bộ thời gian</div></div>
+          <div class="kpi-card"><div class="kpi-label">Đã dùng hôm nay</div><div class="kpi-value" id="kpiTodayCost">₫0</div><div class="kpi-sub" id="kpiTodaySub">0 token</div></div>
+          <div class="kpi-card"><div class="kpi-label">Tổng đã dùng</div><div class="kpi-value" id="kpiTotalCost">₫0</div><div class="kpi-sub" id="kpiTotalSub">0 token</div></div>
           <div class="kpi-card"><div class="kpi-label">Tổng token</div><div class="kpi-value" id="kpiTokens">0</div><div class="kpi-sub" id="kpiTokenSub">in 0 · out 0</div></div>
-          <div class="kpi-card"><div class="kpi-label">Cache Hit</div><div class="kpi-value" id="kpiCache">0%</div><div class="kpi-sub" id="kpiCost">Đã chi ₫0</div></div>
+        </div>
+        <div class="panel" style="margin-bottom:14px">
+          <div class="panel-head">
+            <h3>Thống kê theo <span class="mono" id="stPeriodLabel">ngày</span></h3>
+            <div class="seg-tabs" id="stPeriodTabs">
+              <button class="seg" data-period="day">Ngày</button>
+              <button class="seg" data-period="month">Tháng</button>
+              <button class="seg" data-period="year">Năm</button>
+            </div>
+          </div>
+          <div class="kpi-grid" style="margin-bottom:14px">
+            <div class="kpi-card"><div class="kpi-label">Số tiền đã dùng</div><div class="kpi-value" id="stCost">₫0</div><div class="kpi-sub" id="stCostSub">—</div></div>
+            <div class="kpi-card"><div class="kpi-label">Token đã dùng</div><div class="kpi-value" id="stTokens">0</div><div class="kpi-sub" id="stTokensSub">in 0 · out 0</div></div>
+            <div class="kpi-card"><div class="kpi-label">Số request</div><div class="kpi-value" id="stReqs">0</div><div class="kpi-sub" id="stReqsSub">—</div></div>
+            <div class="kpi-card"><div class="kpi-label">Cache hit</div><div class="kpi-value" id="stCache">0%</div><div class="kpi-sub" id="stCacheSub">—</div></div>
+          </div>
+          <div class="chart-wrap"><svg id="overviewChart" viewBox="0 0 700 200" preserveAspectRatio="none"></svg></div>
         </div>
         <div class="dash-grid-2">
           <div class="panel">
-            <div class="panel-head"><h3>Token theo ngày (14 ngày)</h3><span class="mono muted" style="font-size:11.5px">usage_logs</span></div>
-            <div class="chart-wrap" id="chartWrap"><svg id="overviewChart" viewBox="0 0 700 200" preserveAspectRatio="none"></svg></div>
+            <div class="panel-head"><h3>Thống kê theo API Key</h3><span class="mono muted" style="font-size:11.5px" id="byKeyTotal">0 key</span></div>
+            <div class="table-scroll">
+              <table class="data-table">
+                <thead><tr><th>Tên key</th><th>Request</th><th>Token</th><th>Đã dùng</th><th>Hôm nay</th></tr></thead>
+                <tbody id="byKeyBody"></tbody>
+              </table>
+            </div>
           </div>
           <div class="panel">
             <h3>Phân bổ theo model</h3>
@@ -113,52 +134,14 @@
       <!-- VIEW: KEYS -->
       <section class="view" id="view-keys">
         <!-- Form tạo key (giống meoai) -->
-        <div class="panel" id="createKeyPanel">
-          <div class="panel-head"><h3>+ Tạo API Key mới</h3></div>
-          <div class="field-row" style="align-items:end">
-            <div class="field">
-              <label for="newKeyName">Tên API Key</label>
-              <input class="input" id="newKeyName" placeholder="VD: Bot Telegram, Cursor, Dự án X..." />
-            </div>
-            <div class="field">
-              <label for="newKeyRpm">Giới hạn tốc độ (RPM)</label>
-              <input class="input" id="newKeyRpm" type="number" min="0" step="1" placeholder="0 = không giới hạn" />
-            </div>
-          </div>
-          <div class="field-row" style="align-items:end;margin-top:10px">
-            <div class="field">
-              <label for="newKeyBudget">Giới hạn chi tiêu hàng tháng (đ)</label>
-              <input class="input" id="newKeyBudget" type="number" min="0" step="1000" placeholder="0 = không giới hạn" />
-            </div>
-            <div class="field">
-              <label for="newKeyExpires">Ngày hết hạn</label>
-              <div style="display:flex;gap:8px;align-items:center">
-                <input class="input" id="newKeyExpires" type="date" disabled />
-                <label class="check-label" style="white-space:nowrap"><input type="checkbox" id="newKeyExpiresOn" /><span>Bật hạn</span></label>
-              </div>
-            </div>
-          </div>
-          <div style="margin-top:12px">
-            <button class="btn btn-dark" id="createKeySubmit">+ Tạo API Key</button>
-          </div>
-          <div class="key-created" id="keyCreatedBox" style="display:none">
-            <div class="kv-row" style="border-color:var(--amber);background:rgba(255,176,32,.08)">
-              <div style="min-width:0">
-                <span class="muted" style="font-size:12px;font-weight:600">Key đã tạo:</span>
-                <div class="mono" id="newKeyValue" style="color:var(--amber);word-break:break-all;font-size:12.5px;margin-top:4px"></div>
-              </div>
-              <div style="display:flex;gap:6px;flex-shrink:0">
-                <button class="btn btn-dark btn-sm" id="copyNewKey">Copy</button>
-              </div>
-            </div>
-          </div>
-        </div>
-
         <!-- Danh sách key -->
         <div class="panel" style="margin-top:14px">
           <div class="panel-head">
             <h3>API Keys của bạn <span class="muted mono" style="font-size:12px;font-weight:400" id="keysCountLabel"></span></h3>
-            <input class="input" id="keySearchInput" placeholder="Tìm theo tên / key..." style="width:220px" />
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+              <input class="input" id="keySearchInput" placeholder="Tìm theo tên / key..." style="width:200px" />
+              <button class="btn btn-dark btn-sm" id="openCreateKey">+ Tạo API Key</button>
+            </div>
           </div>
           <div class="table-scroll">
             <table class="data-table">
@@ -241,29 +224,6 @@
           <div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px">
             <span class="muted" id="logsPageInfo" style="font-size:12px">—</span>
             <div style="display:flex;gap:6px"><button class="btn btn-outline btn-xs" id="logsPrev">← Trước</button><button class="btn btn-outline btn-xs" id="logsNext">Sau →</button></div>
-          </div>
-        </div>
-      </section>
-
-      <!-- VIEW: GIFTCODE -->
-      <section class="view" id="view-giftcode">
-        <div class="dash-grid-2">
-          <div class="panel">
-            <h3>Nạp Gift Code</h3>
-            <p class="muted" style="font-size:12.5px">Nhập mã để cộng tiền vào ví (mỗi người dùng 1 lần mã).</p>
-            <div class="chat-input-row">
-              <input class="input" id="giftCode" placeholder="Nhập gift code (VD: NEONWELCOME)" />
-              <button class="btn btn-dark" id="redeemBtn">Đổi mã</button>
-            </div>
-          </div>
-          <div class="panel">
-            <h3>Lịch sử Gift Code</h3>
-            <div class="table-scroll">
-              <table class="data-table">
-                <thead><tr><th>Mã</th><th>Số tiền</th><th>Thời gian</th></tr></thead>
-                <tbody id="giftHistoryBody"></tbody>
-              </table>
-            </div>
           </div>
         </div>
       </section>
@@ -467,9 +427,41 @@
     </main>
   </div>
 
+    <!-- MODAL: Tạo API Key -->
+  <div class="modal-backdrop" id="createKeyModal" aria-hidden="true">
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="ckModalTitle">
+      <div class="modal-head">
+        <h3 id="ckModalTitle">+ Tạo API Key mới</h3>
+        <button class="modal-close" id="closeCreateKey" aria-label="Đóng">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="field-row" style="align-items:end">
+          <div class="field"><label for="newKeyName">Tên API Key</label><input class="input" id="newKeyName" placeholder="VD: Bot Telegram, Cursor, Dự án X..." /></div>
+          <div class="field"><label for="newKeyRpm">Giới hạn tốc độ (RPM)</label><input class="input" id="newKeyRpm" type="number" min="0" step="1" placeholder="0 = không giới hạn" /></div>
+        </div>
+        <div class="field-row" style="align-items:end;margin-top:10px">
+          <div class="field"><label for="newKeyBudget">Giới hạn chi tiêu hàng tháng (đ)</label><input class="input" id="newKeyBudget" type="number" min="0" step="1000" placeholder="0 = không giới hạn" /></div>
+          <div class="field"><label for="newKeyExpires">Ngày hết hạn</label>
+            <div style="display:flex;gap:8px;align-items:center"><input class="input" id="newKeyExpires" type="date" disabled /><label class="check-label" style="white-space:nowrap"><input type="checkbox" id="newKeyExpiresOn" /><span>Bật hạn</span></label></div>
+          </div>
+        </div>
+        <div class="key-created" id="keyCreatedBox" style="display:none">
+          <div class="kv-row" style="border-color:var(--amber);background:rgba(255,176,32,.08)">
+            <div style="min-width:0"><span class="muted" style="font-size:12px;font-weight:600">Key đã tạo:</span><div class="mono" id="newKeyValue" style="color:var(--amber);word-break:break-all;font-size:12.5px;margin-top:4px"></div></div>
+            <div style="display:flex;gap:6px;flex-shrink:0"><button class="btn btn-dark btn-sm" id="copyNewKey">Copy</button></div>
+          </div>
+        </div>
+        <div style="margin-top:16px;display:flex;gap:8px;justify-content:flex-end">
+          <button class="btn btn-outline btn-sm" id="cancelCreateKey">Hủy</button>
+          <button class="btn btn-dark" id="createKeySubmit">+ Tạo API Key</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <div class="toast-stack" id="toastStack"></div>
-  <script src="insights.js?v=7"></script>
-  <script src="dashboard.js?v=7"></script>
+  <script src="insights.js?v=8"></script>
+  <script src="dashboard.js?v=8"></script>
 </body>
 </html>
 

@@ -134,3 +134,28 @@
   .ins-kpis { grid-template-columns: repeat(2, 1fr); }
   .ins-model { min-width: 150px; }
 }
+
+/* ============ MODAL ============ */
+.modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,.62); backdrop-filter: blur(4px); display: flex; align-items: center; justify-content: center; padding: 20px; z-index: 300; opacity: 0; pointer-events: none; transition: opacity .18s ease; }
+.modal-backdrop.open { opacity: 1; pointer-events: auto; }
+.modal-card { width: 100%; max-width: 560px; background: #0e1116; border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 24px 60px rgba(0,0,0,.55); transform: translateY(8px) scale(.98); transition: transform .2s ease; max-height: 90vh; overflow-y: auto; }
+.modal-backdrop.open .modal-card { transform: translateY(0) scale(1); }
+.modal-head { display: flex; align-items: center; justify-content: space-between; padding: 16px 18px; border-bottom: 1px solid var(--line); }
+.modal-head h3 { margin: 0; font-size: 15px; }
+.modal-close { background: transparent; border: 0; color: var(--ink-2); font-size: 16px; cursor: pointer; width: 30px; height: 30px; border-radius: 8px; transition: background .15s, color .15s; }
+.modal-close:hover { background: rgba(255,176,32,.12); color: var(--amber); }
+.modal-body { padding: 16px 18px 18px; }
+.modal-body .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.key-created { margin-top: 14px; animation: popIn .25s ease; }
+@keyframes popIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+/* ============ MOTION / SPEED ============ */
+.view { animation: viewIn .22s ease; }
+@keyframes viewIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+.kpi-card, .panel, .ins-kpi, .ins-card { transition: border-color .18s ease, transform .18s ease, box-shadow .18s ease; }
+.kpi-card:hover, .panel:hover { border-color: rgba(255,176,32,.28); }
+.row-actions .btn, .btn { transition: transform .12s ease, background .15s ease, border-color .15s ease, color .15s ease; }
+.btn:active { transform: scale(.97); }
+.seg.active { background: rgba(255,176,32,.16); border-color: rgba(255,176,32,.45); color: var(--amber); font-weight: 600; }
+.seg { transition: background .15s, border-color .15s, color .15s; }
+@media (max-width: 640px) { .modal-body .field-row { grid-template-columns: 1fr; } }

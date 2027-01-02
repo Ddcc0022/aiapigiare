@@ -8,8 +8,7 @@ const VIEW_META = {
   topup: { title: "Nạp tiền", sub: "Nạp số dư qua VietQR, nội dung tự động NAP <user_id>." },
   logs: { title: "Nhật ký & Thống kê", sub: "Tra cứu request, token, cache hit, chi phí theo từng API Key." },
   models: { title: "Model & Bảng giá", sub: "Thông số, giới hạn context và đơn giá token (đã gồm hệ số lời)." },
-  giftcode: { title: "Gift Code", sub: "Nhập mã để cộng tiền vào ví." },
-  profile: { title: "Hồ sơ của tôi", sub: "Quản lý thông tin cá nhân, mật khẩu và phiên đăng nhập." },
+    profile: { title: "Hồ sơ của tôi", sub: "Quản lý thông tin cá nhân, mật khẩu và phiên đăng nhập." },
   settings: { title: "Cài đặt", sub: "Cấu hình hồ sơ, model mặc định và giao diện." },
   docs: { title: "Tài liệu API", sub: "Hướng dẫn tích hợp chuẩn OpenAI SDK trỏ về gateway." },
   leaderboard: { title: "Xếp hạng Model AI", sub: "Realtime: lượt gọi, thị phần, token, TTFT p50/p90, SLA của từng model." },
@@ -53,7 +52,6 @@ function switchView(view) {
   if (view === "logs") loadLogs();
   if (view === "docs") renderDocs();
   if (view === "playground") { loadChatList(); updatePlaygroundModels(); }
-  if (view === "giftcode") loadGiftHistory();
   if (view === "profile") loadProfile();
   if (view === "settings") loadSettings();
   if (view === "leaderboard" || view === "status" || view === "catalog") { if (window.Insights) window.Insights.enter(view); }
@@ -100,52 +98,70 @@ async function loadOverview() {
 }
 function renderOverview() {
   const d = state.overview; if (!d) return;
-  const k = d.kpi;
-  $("kpiRequests").textContent = fmtNum(k.requests);
-  $("kpiTokens").textContent = fmtNum(k.input_tokens + k.output_tokens);
-  $("kpiTokenSub").textContent = `in ${fmtNum(k.input_tokens)} · out ${fmtNum(k.output_tokens)}`;
-  $("kpiCache").textContent = `${k.cache_hit_rate}%`;
-  $("kpiCost").textContent = `Đã chi ${fmtVnd(k.total_cost_vnd)}`;
-  renderChart(d.series);
+  const k = d.kpi || {};
+  const today = d.today || { cost: 0, tokens: 0, reqs: 0 };
+  const all = d.all || { cost: k.total_cost_vnd || 0, tokens: (k.input_tokens || 0) + (k.output_tokens || 0), reqs: k.requests || 0 };
+  if ($("kpiTodayCost")) $("kpiTodayCost").textContent = fmtVnd(today.cost);
+  if ($("kpiTodaySub")) $("kpiTodaySub").textContent = `${fmtNum(today.tokens)} token · ${fmtNum(today.reqs)} req`;
+  if ($("kpiTotalCost")) $("kpiTotalCost").textContent = fmtVnd(all.cost);
+  if ($("kpiTotalSub")) $("kpiTotalSub").textContent = `${fmtNum(all.tokens)} token · ${fmtNum(all.reqs)} req`;
+  if ($("kpiTokens")) $("kpiTokens").textContent = fmtNum(all.tokens || ((k.input_tokens || 0) + (k.output_tokens || 0)));
+  if ($("kpiTokenSub")) $("kpiTokenSub").textContent = `in ${fmtNum(k.input_tokens)} · out ${fmtNum(k.output_tokens)}`;
+  renderStatPeriod();
   renderBreakdown(d.byModel);
+  renderByKey(d.byKey || []);
   renderRecent(d.recent);
 }
-function renderChart(series) {
-  const svg = $("overviewChart");
+let statPeriod = "day";
+function renderStatPeriod() {
+  const d = state.overview; if (!d) return;
+  const map = { day: d.today || {}, month: d.month || {}, year: d.year || {} };
+  const s = map[statPeriod] || {};
+  const labels = { day: "hôm nay", month: "tháng này", year: "năm nay" };
+  if ($("stPeriodLabel")) $("stPeriodLabel").textContent = labels[statPeriod] || "ngày";
+  if ($("stCost")) $("stCost").textContent = fmtVnd(s.cost || 0);
+  if ($("stCostSub")) $("stCostSub").textContent = labels[statPeriod];
+  if ($("stTokens")) $("stTokens").textContent = fmtNum(s.tokens || 0);
+  if ($("stTokensSub")) $("stTokensSub").textContent = `in ${fmtNum(s.input_tokens)} · out ${fmtNum(s.output_tokens)}`;
+  if ($("stReqs")) $("stReqs").textContent = fmtNum(s.reqs || 0);
+  if ($("stReqsSub")) $("stReqsSub").textContent = "request";
+  if ($("stCache")) $("stCache").textContent = `${s.input_tokens > 0 ? Math.round((s.cache_tokens / s.input_tokens) * 1000) / 10 : 0}%`;
+  if ($("stCacheSub")) $("stCacheSub").textContent = `${fmtNum(s.cache_tokens || 0)} cache token`;
+  renderChart(d, statPeriod);
+}
+function renderChart(d, period) {
+  const svg = $("overviewChart"); if (!svg) return;
   const W = 700, H = 200, P = 24;
-  if (!series || !series.length) {
+  let rows = [];
+  if (period === "day") rows = (d.series || []).slice(-14).map((x) => ({ label: String(x.d || "").slice(5), tokens: x.tokens || 0, reqs: x.reqs || 0, cost: x.cost || 0, title: x.d }));
+  else if (period === "month") rows = (d.months || []).map((x) => ({ label: String(x.ym || "").slice(2), tokens: x.tokens || 0, reqs: x.reqs || 0, cost: x.cost || 0, title: x.ym }));
+  else rows = (d.years || []).map((x) => ({ label: x.y, tokens: x.tokens || 0, reqs: x.reqs || 0, cost: x.cost || 0, title: x.y }));
+  if (!rows.length || rows.every((x) => !x.tokens && !x.reqs)) {
     svg.innerHTML = `<text x="350" y="105" text-anchor="middle" fill="#7c8798" font-size="13">Chưa có dữ liệu usage</text>`;
     return;
   }
-  // Fill 14 ngày gần nhất
-  const days = [];
-  for (let i = 13; i >= 0; i--) {
-    const d = new Date(Date.now() - i * 86400000);
-    const key = d.toISOString().slice(0, 10);
-    const hit = series.find((s) => s.d === key);
-    days.push({ d: key, tokens: hit ? hit.tokens : 0, reqs: hit ? hit.reqs : 0, cost: hit ? hit.cost : 0 });
-  }
-  const max = Math.max(10, ...days.map((x) => x.tokens));
-  const bw = (W - P * 2) / days.length;
+  const max = Math.max(10, ...rows.map((x) => x.tokens));
+  const bw = (W - P * 2) / rows.length;
   let bars = "";
-  days.forEach((x, i) => {
+  rows.forEach((x, i) => {
     const h = Math.max(2, (x.tokens / max) * (H - P * 2 - 20));
-    const bx = P + i * bw + 4, by = H - P - h, w = bw - 8;
-    bars += `<rect x="${bx}" y="${by}" width="${w}" height="${h}" rx="4" fill="url(#g1)"><title>${x.d}: ${fmtNum(x.tokens)} tokens · ${x.reqs} req · ${fmtVnd(x.cost)}</title></rect>`;
-    bars += `<text x="${bx + w / 2}" y="${H - 6}" text-anchor="middle" fill="#7c8798" font-size="9">${x.d.slice(5)}</text>`;
+    const bx = P + i * bw + 4, by = H - P - h, w = Math.max(4, bw - 8);
+    bars += `<rect x="${bx}" y="${by}" width="${w}" height="${h}" rx="4" fill="url(#g1)"><title>${x.title}: ${fmtNum(x.tokens)} tokens · ${x.reqs} req · ${fmtVnd(x.cost)}</title></rect>`;
+    bars += `<text x="${bx + w / 2}" y="${H - 6}" text-anchor="middle" fill="#7c8798" font-size="9">${x.label}</text>`;
   });
   svg.innerHTML = `<defs><linearGradient id="g1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffb020"/><stop offset="1" stop-color="#ff8a00" stop-opacity=".35"/></linearGradient></defs>${bars}`;
 }
-function renderBreakdown(byModel) {
-  const box = $("modelBreakdown");
-  if (!byModel || !byModel.length) { box.innerHTML = `<span class="muted">Chưa có dữ liệu</span>`; return; }
-  const max = Math.max(...byModel.map((m) => m.tokens));
-  box.innerHTML = byModel.map((m) => `
-    <div class="mb-row">
-      <span class="mb-name" title="${esc(m.model)}">${esc(m.model)}</span>
-      <span class="mb-track"><span class="mb-fill" style="width:${Math.max(3, (m.tokens / max) * 100)}%"></span></span>
-      <span class="mb-val">${fmtNum(m.tokens)} tok · ${fmtVnd(m.cost)}</span>
-    </div>`).join("");
+function renderByKey(byKey) {
+  const body = $("byKeyBody"); if (!body) return;
+  if ($("byKeyTotal")) $("byKeyTotal").textContent = `${byKey.length} key`;
+  if (!byKey.length) { body.innerHTML = '<tr><td colspan="5" class="empty-cell">Chưa có API Key.</td></tr>'; return; }
+  body.innerHTML = byKey.map((k) => `<tr>
+    <td><strong>${esc(k.name || "Key")}</strong> <span class="muted mono" style="font-size:11px">#${k.id}</span></td>
+    <td class="mono">${fmtNum(k.reqs)}</td>
+    <td class="mono">${fmtNum(k.tokens)}</td>
+    <td class="mono">${fmtVnd(k.cost)}</td>
+    <td class="mono">${fmtVnd(k.today_cost)} <span class="muted" style="font-size:11px">· ${fmtNum(k.today_tokens)} tok</span></td>
+  </tr>`).join("");
 }
 function renderRecent(rows) {
   const body = $("recentBody");
@@ -313,6 +329,31 @@ $("copyNewKey")?.addEventListener("click", async () => {
   try { await navigator.clipboard.writeText(v); toast("Đã sao chép key"); } catch { toast("Không sao chép được"); }
 });
 
+// ---------- Modal tạo key ----------
+function openCreateKeyModal() {
+  const m = $("createKeyModal"); if (!m) return;
+  const box = $("keyCreatedBox"); if (box) box.style.display = "none";
+  m.classList.add("open"); m.setAttribute("aria-hidden", "false");
+  setTimeout(() => $("newKeyName")?.focus(), 60);
+}
+function closeCreateKeyModal() {
+  const m = $("createKeyModal"); if (!m) return;
+  m.classList.remove("open"); m.setAttribute("aria-hidden", "true");
+}
+$("openCreateKey")?.addEventListener("click", openCreateKeyModal);
+$("closeCreateKey")?.addEventListener("click", closeCreateKeyModal);
+$("cancelCreateKey")?.addEventListener("click", closeCreateKeyModal);
+$("createKeyModal")?.addEventListener("click", (e) => { if (e.target === $("createKeyModal")) closeCreateKeyModal(); });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeCreateKeyModal(); });
+
+// ---------- Thống kê theo ngày / tháng / năm ----------
+document.querySelectorAll("#stPeriodTabs .seg").forEach((b) => b.addEventListener("click", () => {
+  statPeriod = b.dataset.period || "day";
+  document.querySelectorAll("#stPeriodTabs .seg").forEach((x) => x.classList.toggle("active", x === b));
+  renderStatPeriod();
+}));
+if (document.querySelector("#stPeriodTabs .seg")) document.querySelector("#stPeriodTabs .seg").classList.add("active");
+
 // ---------- Topup ----------
 let topupInfo = null, currentAmount = 50000;
 async function loadTopup() {
@@ -346,11 +387,6 @@ function renderInvoices(rows) {
   if (!rows || !rows.length) { body.innerHTML = `<tr><td colspan="4" class="empty-cell">Chưa có giao dịch nạp tiền.</td></tr>`; return; }
   body.innerHTML = rows.map((r) => `<tr><td class="mono" style="font-size:12px">${esc(r.tx_ref)}</td><td class="mono">${fmtVnd(r.amount_vnd)}</td><td>${esc(r.description)}</td><td class="mono">${fmtTime(r.created_at)}</td></tr>`).join("");
 }
-$("redeemBtn").addEventListener("click", async () => {
-  const code = $("giftCode").value.trim(); if (!code) return;
-  try { const r = await api("/api/giftcodes/redeem", { method: "POST", body: JSON.stringify({ code }) }); toast(`Đã cộng ${fmtVnd(r.amount_vnd)} từ gift code`); $("giftCode").value = ""; await loadOverview(); loadTopup(); } catch (e) { toast(e.message); }
-});
-
 // ---------- Logs ----------
 async function loadLogs() {
   try {
@@ -505,17 +541,8 @@ async function saveChat(model, question, answer) {
 
 
 // ============================================================
-// EXTRA VIEWS: giftcode / models catalog / profile / settings
+// EXTRA VIEWS: models catalog / profile / settings
 // ============================================================
-async function loadGiftHistory() {
-  try {
-    const d = await api("/api/giftcodes/history");
-    const body = $("giftHistoryBody");
-    if (!d.history.length) { body.innerHTML = `<tr><td colspan="3" class="empty-cell">Chưa dùng mã nào.</td></tr>`; return; }
-    body.innerHTML = d.history.map((h) => `<tr><td class="mono" style="color:var(--amber)">${esc(h.code)}</td><td class="mono">${fmtVnd(h.amount_vnd)}</td><td class="mono">${fmtTime(h.created_at)}</td></tr>`).join("");
-  } catch (e) {}
-}
-
 // ---------- Models catalog ----------
 let mdlFilter = "all", mdlSort = "default", mdlSearch = "";
 function modelCategory(m) {

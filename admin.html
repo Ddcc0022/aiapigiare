@@ -5,12 +5,25 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Quản trị — AIApiGiare API</title>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
-  <link rel="stylesheet" href="style.css" />
-  <link rel="stylesheet" href="admin.css" />
-  <link rel="stylesheet" href="dashboard.css" />
+  <link rel="stylesheet" href="style.css?v=8" />
+  <link rel="stylesheet" href="admin.css?v=8" />
+  <link rel="stylesheet" href="dashboard.css?v=8" />
 </head>
 <body>
-  <div class="adm-wrap">
+  <div class="adm-login" id="admLogin">
+    <div class="adm-login-card">
+      <div class="adm-login-brand"><span class="logo-box" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24"><path fill="#1a1204" d="M12 2a10 10 0 100 20 10 10 0 000-20zm0 18a8 8 0 110-16 8 8 0 010 16zm0-13a5 5 0 100 10 5 5 0 000-10zm0 8a3 3 0 110-6 3 3 0 010 6z"/></svg></span> <b>AIApiGiare</b> <span class="adm-badge">admin</span></div>
+      <h1>Đăng nhập trang quản trị</h1>
+      <p class="muted" style="font-size:13px;margin:0 0 14px">Nhập email + mật khẩu tài khoản có quyền admin.</p>
+      <div class="alert alert-error" id="admLoginErr" style="display:none"></div>
+      <div class="field"><label for="admEmail">Email</label><input class="input" id="admEmail" type="email" autocomplete="email" placeholder="admin@..." /></div>
+      <div class="field" style="margin-top:10px"><label for="admPassword">Mật khẩu</label><input class="input" id="admPassword" type="password" autocomplete="current-password" placeholder="••••••••" /></div>
+      <button class="btn btn-dark" id="admLoginBtn" style="width:100%;margin-top:16px;justify-content:center">Đăng nhập</button>
+      <a href="/" class="muted" style="display:block;text-align:center;margin-top:12px;font-size:12.5px">← Về trang chủ</a>
+    </div>
+  </div>
+
+  <div class="adm-wrap" id="admWrap" style="display:none">
     <!-- SIDEBAR -->
     <aside class="adm-side">
       <a href="/" class="logo">
@@ -147,7 +160,8 @@
       <!-- MODELS -->
       <section class="adm-view" id="adm-models">
         <div class="adm-panel">
-          <div class="adm-panel-head"><h3>Quản lý Models &amp; Giá vốn (USD / 1M token)</h3><button class="btn btn-outline btn-sm" id="modelsReload">Làm mới</button></div>
+          <div class="adm-panel-head"><h3>Quản lý Models &amp; Giá vốn (USD / 1M token)</h3><button class="btn btn-outline btn-sm" id="modelsReset">↺ Reset giá mặc định</button>
+              <button class="btn btn-outline btn-sm" id="modelsReload">Làm mới</button></div>
           <div class="table-scroll">
             <table class="data-table">
               <thead><tr><th>ID (gọi API)</th><th>Tên</th><th>Variant</th><th>Context</th><th>Max out</th><th>Input $/1M</th><th>Output $/1M</th><th>Cache $/1M</th><th>Bật</th><th></th></tr></thead>
@@ -227,9 +241,9 @@
   </div>
 
   <div class="toast-stack" id="toastStack"></div>
-  <script src="insights.js?v=7"></script>
-  <script src="admin-insights.js?v=7"></script>
-  <script src="admin.js?v=7"></script>
+  <script src="insights.js?v=8"></script>
+  <script src="admin-insights.js?v=8"></script>
+  <script src="admin.js?v=8"></script>
 </body>
 </html>
 

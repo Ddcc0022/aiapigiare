@@ -41,14 +41,37 @@ $("admLogout").addEventListener("click", async () => { await api("/api/auth/logo
 
 // ---------- Boot ----------
 (async function boot() {
-  const s = await fetch("/api/auth/session", { credentials: "same-origin" }).then((r) => r.json());
-  if (!s.authenticated) { location.href = "/login"; return; }
-  if (s.user.role !== "admin") { location.href = "/dashboard"; return; }
-  $("admName").textContent = s.user.name;
-  $("admAvatar").textContent = (s.user.name || "A").charAt(0).toUpperCase();
-  $("admBal").textContent = fmtVnd(s.user.balance_vnd || 0);
-  loadStats();
+  const s = await fetch("/api/auth/session", { credentials: "same-origin" }).then((r) => r.json()).catch(() => ({}));
+  if (s.authenticated && s.user && s.user.role === "admin") { enterAdmin(s.user); return; }
+  showAdminLogin();
 })();
+function enterAdmin(user) {
+  const gate = $("admLogin"); if (gate) gate.style.display = "none";
+  const wrap = $("admWrap"); if (wrap) wrap.style.display = "";
+  $("admName").textContent = user.name || user.email;
+  $("admAvatar").textContent = (user.name || "A").charAt(0).toUpperCase();
+  $("admBal").textContent = fmtVnd(user.balance_vnd || 0);
+  loadStats();
+}
+function showAdminLogin() {
+  const gate = $("admLogin"); if (gate) gate.style.display = "flex";
+  const wrap = $("admWrap"); if (wrap) wrap.style.display = "none";
+}
+$("admLoginBtn")?.addEventListener("click", async () => {
+  const email = ($("admEmail")?.value || "").trim();
+  const password = $("admPassword")?.value || "";
+  const errEl = $("admLoginErr");
+  if (errEl) { errEl.style.display = "none"; errEl.textContent = ""; }
+  if (!email || !password) { if (errEl) { errEl.textContent = "Nhập email và mật khẩu"; errEl.style.display = "block"; } return; }
+  try {
+    const r = await fetch("/api/auth/login", { method: "POST", headers: { "Content-Type": "application/json" }, credentials: "same-origin", body: JSON.stringify({ email, password }) });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(d.error || "Đăng nhập thất bại");
+    if (!d.user || d.user.role !== "admin") { throw new Error("Tài khoản này không có quyền admin"); }
+    enterAdmin(d.user);
+  } catch (e) { if (errEl) { errEl.textContent = e.message || "Đăng nhập thất bại"; errEl.style.display = "block"; } }
+});
+$("admPassword")?.addEventListener("keydown", (e) => { if (e.key === "Enter") $("admLoginBtn")?.click(); });
 
 // ---------- Stats ----------
 async function loadStats() {
@@ -115,6 +138,8 @@ async function loadUsers() {
         <button class="btn btn-outline btn-xs" data-add-bal="${u.id}">+ Ví</button>
         <button class="btn btn-outline btn-xs" data-toggle-user="${u.id}" data-status="${u.status}">${u.status === "active" ? "Khóa" : "Mở"}</button>
         <button class="btn btn-outline btn-xs" data-toggle-role="${u.id}" data-role="${u.role}">${u.role === "admin" ? "↡ user" : "↟ admin"}</button>
+        <button class="btn btn-outline btn-xs" data-edit-user="${u.id}" data-name="${esc(u.name || "")}" data-email="${esc(u.email)}">Sửa</button>
+        <button class="btn btn-danger-outline btn-xs" data-del-user="${u.id}" data-email="${esc(u.email)}">Xóa</button>
       </div></td>
     </tr>`).join("");
     body.querySelectorAll("[data-add-bal]").forEach((b) => b.addEventListener("click", async () => {
@@ -130,6 +155,22 @@ async function loadUsers() {
       if (!confirm("Đổi quyền người dùng này?")) return;
       const next = b.dataset.role === "admin" ? "user" : "admin";
       try { await api(`/api/admin/users/${b.dataset.toggleRole}`, { method: "PATCH", body: JSON.stringify({ role: next }) }); toast("Đã đổi quyền"); loadUsers(); } catch (e) { toast(e.message); }
+    }));
+    body.querySelectorAll("[data-edit-user]").forEach((b) => b.addEventListener("click", async () => {
+      const id = b.dataset.editUser;
+      const name = prompt("Tên hiển thị:", b.dataset.name || "");
+      if (name === null) return;
+      const email = prompt("Email:", b.dataset.email || "");
+      if (email === null) return;
+      const password = prompt("Mật khẩu mới (để trống = giữ nguyên):", "");
+      if (password === null) return;
+      const payload = { name, email };
+      if (password.trim()) payload.password = password.trim();
+      try { await api(`/api/admin/users/${id}`, { method: "PATCH", body: JSON.stringify(payload) }); toast("Đã cập nhật user"); loadUsers(); } catch (e) { toast(e.message); }
+    }));
+    body.querySelectorAll("[data-del-user]").forEach((b) => b.addEventListener("click", async () => {
+      if (!confirm(`Xóa user ${b.dataset.email} (kèm toàn bộ key/chat/session)?`)) return;
+      try { await api(`/api/admin/users/${b.dataset.delUser}`, { method: "DELETE" }); toast("Đã xóa user"); loadUsers(); } catch (e) { toast(e.message); }
     }));
   } catch (e) { toast(e.message); }
 }
@@ -268,5 +309,9 @@ async function loadModelsAdmin() {
   } catch (e) { toast(e.message); }
 }
 $("modelsReload").addEventListener("click", loadModelsAdmin);
+$("modelsReset")?.addEventListener("click", async () => {
+  if (!confirm("Đặt lại toàn bộ bảng giá về mặc định (giá v4 đồng giá + Qwen)? Các sửa tay sẽ mất.")) return;
+  try { await api("/api/admin/models/reset", { method: "POST" }); toast("Đã reset bảng giá mặc định"); loadModelsAdmin(); } catch (e) { toast(e.message); }
+});
 
 

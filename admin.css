@@ -39,3 +39,12 @@
 
 .adm-toolbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 .adm-toolbar .input { min-width: 180px; }
+
+/* ============ ADMIN LOGIN GATE ============ */
+.adm-login { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; padding: 20px; background: radial-gradient(circle at 30% 20%, rgba(255,176,32,.08), transparent 55%), #07090b; z-index: 400; }
+.adm-login-card { width: 100%; max-width: 380px; background: #0e1116; border: 1px solid var(--line); border-radius: 16px; padding: 24px; box-shadow: 0 24px 60px rgba(0,0,0,.55); animation: viewIn .25s ease; }
+.adm-login-card h1 { font-size: 18px; margin: 14px 0 6px; }
+.adm-login-brand { display: flex; align-items: center; gap: 8px; font-size: 15px; }
+.adm-login-brand .logo-box { width: 28px; height: 28px; border-radius: 8px; background: linear-gradient(140deg, var(--amber), var(--pink)); display: grid; place-items: center; }
+.adm-login .field { display: grid; gap: 6px; }
+.adm-login .field label { font-size: 12px; color: var(--muted); }

@@ -98,12 +98,13 @@ const DEFAULT_MODELS = [
 const PRICE_VERSION = 4;
 const PRICE_V2 = { "deepseek/deepseek-v4.1-flash-1017-jb": [122.96, 431.67, 12], "z-ai/glm-5.3-flash-jb": [122.96, 431.67, 12], "deepseek/deepseek-v4.1-flash-1214": [122.96, 431.67, 12], "deepseek/deepseek-v4.1-flash-1214-jb": [122.96, 431.67, 12], "z-ai/glm-5.3-flash": [122.96, 431.67, 12], "deepseek/deepseek-v4.1-flash-1017": [122.96, 431.67, 12], "qwen/qwen4-uncensored": [715.6, 715.6, 715.6] };
 async function migratePrices(db) {
+  if (MIGRATE_DONE) return;
   try {
     const models = await db.getModels();
     if (!models.length) return;
     const needPrice = models.some((m) => Number(m.price_version || 0) < PRICE_VERSION);
     const missing = DEFAULT_MODELS.filter((d) => !models.some((m) => m.id === d.id));
-    if (!needPrice && !missing.length) return;
+    if (!needPrice && !missing.length) { MIGRATE_DONE = true; return; }
     const def = Object.fromEntries(DEFAULT_MODELS.map((m) => [m.id, m]));
     let next = models.map((m) => {
       if (!needPrice) return m;
@@ -116,10 +117,13 @@ async function migratePrices(db) {
     try { await caches.default.delete(new Request("https://aiapigiare.pages.dev/api/models")); } catch {}
   } catch (e) {}
 }
+let SEED_DONE = false;
+let MIGRATE_DONE = false;
 async function ensureSeed(env, db) {
+  if (SEED_DONE) return;
   // Nhanh: chỉ đọc 1 key cờ "seeded" trước (1 KV read); nếu đã seed thì bỏ qua toàn bộ
   const flag = await env.KV.get("seeded");
-  if (flag) return;
+  if (flag) { SEED_DONE = true; return; }
   let models = await db.getModels();
   if (!models.length) { models = DEFAULT_MODELS.map((m) => ({ ...m, price_version: 4 })); await db.putModels(models); }
   await migratePrices(db);
@@ -147,6 +151,7 @@ async function ensureSeed(env, db) {
   }
   // Đặt cờ đã seed để các request sau bỏ qua bước này (nhanh hơn)
   try { await env.KV.put("seeded", "1"); } catch {}
+  SEED_DONE = true;
 }
 
 // ============================================================
@@ -627,33 +632,58 @@ async function apiRoutes(req, env, db, url, path, method, C) {
   // ---- OVERVIEW ----
   if (p === "/api/overview" && user) {
     const logs = (await db.getArr("logs")).filter((l) => l.user_id === user.id);
-    const inp = logs.reduce((s, l) => s + Number(l.input_tokens || 0), 0);
-    const outp = logs.reduce((s, l) => s + Number(l.output_tokens || 0), 0);
-    const ca = logs.reduce((s, l) => s + Number(l.cache_tokens || 0), 0);
-    const cost = logs.reduce((s, l) => s + Number(l.cost_vnd || 0), 0);
-    // series 14 ngày
+    const tok = (l) => Number(l.input_tokens || 0) + Number(l.output_tokens || 0);
+    const agg = (arr) => ({ reqs: arr.length, input_tokens: arr.reduce((s, l) => s + Number(l.input_tokens || 0), 0), output_tokens: arr.reduce((s, l) => s + Number(l.output_tokens || 0), 0), cache_tokens: arr.reduce((s, l) => s + Number(l.cache_tokens || 0), 0), tokens: arr.reduce((s, l) => s + tok(l), 0), cost: +arr.reduce((s, l) => s + Number(l.cost_vnd || 0), 0).toFixed(4) });
+    const now = new Date();
+    const todayStr = now.toISOString().slice(0, 10);
+    const monthStr = now.toISOString().slice(0, 7);
+    const yearStr = now.toISOString().slice(0, 4);
+    const all = agg(logs);
+    const today = agg(logs.filter((l) => String(l.created_at || "").slice(0, 10) === todayStr));
+    const month = agg(logs.filter((l) => String(l.created_at || "").slice(0, 7) === monthStr));
+    const year = agg(logs.filter((l) => String(l.created_at || "").slice(0, 4) === yearStr));
+    // series 30 ngày gần nhất + 12 tháng gần nhất
     const days = [];
-    for (let i = 13; i >= 0; i--) {
+    for (let i = 29; i >= 0; i--) {
       const d = new Date(Date.now() - i * 86400000).toISOString().slice(0, 10);
       const dl = logs.filter((l) => String(l.created_at || "").slice(0, 10) === d);
-      days.push({ d, reqs: dl.length, tokens: dl.reduce((s, l) => s + Number(l.input_tokens || 0) + Number(l.output_tokens || 0), 0), cost: +dl.reduce((s, l) => s + Number(l.cost_vnd || 0), 0).toFixed(2) });
+      days.push({ d, reqs: dl.length, tokens: dl.reduce((s, l) => s + tok(l), 0), cost: +dl.reduce((s, l) => s + Number(l.cost_vnd || 0), 0).toFixed(2) });
     }
+    const months = [];
+    for (let i = 11; i >= 0; i--) {
+      const dt = new Date(now.getFullYear(), now.getMonth() - i, 1);
+      const ym = dt.toISOString().slice(0, 7);
+      const dl = logs.filter((l) => String(l.created_at || "").slice(0, 7) === ym);
+      months.push({ ym, reqs: dl.length, tokens: dl.reduce((s, l) => s + tok(l), 0), cost: +dl.reduce((s, l) => s + Number(l.cost_vnd || 0), 0).toFixed(2) });
+    }
+    const years = [];
+    const yset = new Set(logs.map((l) => String(l.created_at || "").slice(0, 4)).filter(Boolean));
+    yset.add(yearStr);
+    [...yset].sort().forEach((y) => { const dl = logs.filter((l) => String(l.created_at || "").slice(0, 4) === y); years.push({ y, ...agg(dl) }); });
     const byModelMap = {};
-    for (const l of logs) { const m = l.model; byModelMap[m] = byModelMap[m] || { model: m, reqs: 0, tokens: 0, cost: 0 }; byModelMap[m].reqs++; byModelMap[m].tokens += Number(l.input_tokens || 0) + Number(l.output_tokens || 0); byModelMap[m].cost += Number(l.cost_vnd || 0); }
-    const byModel = Object.values(byModelMap).sort((a, b) => b.cost - a.cost).slice(0, 6);
-    const recent = logs.slice(-8).reverse();
+    for (const l of logs) { const m = l.model; byModelMap[m] = byModelMap[m] || { model: m, reqs: 0, tokens: 0, cost: 0 }; byModelMap[m].reqs++; byModelMap[m].tokens += tok(l); byModelMap[m].cost += Number(l.cost_vnd || 0); }
+    const byModel = Object.values(byModelMap).map((x) => ({ ...x, cost: +x.cost.toFixed(2) })).sort((a, b) => b.cost - a.cost).slice(0, 8);
     const keys = (await db.listKeys()).filter((k) => k.user_id === user.id).sort((a, b) => b.id - a.id);
-    // Tính tiền đã dùng trong tháng hiện tại cho từng key
-    const ym = new Date().toISOString().slice(0, 7);
-    const spentByKey = {};
+    // Thống kê theo API key (tất cả thời gian + tháng này + hôm nay)
+    const byKeyMap = {};
     for (const l of logs) {
-      if (String(l.created_at || "").startsWith(ym)) spentByKey[l.api_key_id] = (spentByKey[l.api_key_id] || 0) + Number(l.cost_vnd || 0);
+      const kid = l.api_key_id;
+      if (!byKeyMap[kid]) byKeyMap[kid] = { api_key_id: kid, reqs: 0, tokens: 0, cost: 0, today_reqs: 0, today_tokens: 0, today_cost: 0, month_reqs: 0, month_tokens: 0, month_cost: 0 };
+      const x = byKeyMap[kid]; x.reqs++; x.tokens += tok(l); x.cost += Number(l.cost_vnd || 0);
+      const ds = String(l.created_at || "");
+      if (ds.slice(0, 10) === todayStr) { x.today_reqs++; x.today_tokens += tok(l); x.today_cost += Number(l.cost_vnd || 0); }
+      if (ds.slice(0, 7) === monthStr) { x.month_reqs++; x.month_tokens += tok(l); x.month_cost += Number(l.cost_vnd || 0); }
     }
-    const keysWithSpent = keys.map((k) => ({ ...k, spent_month_vnd: +(spentByKey[k.id] || 0).toFixed(2) }));
+    const byKey = keys.map((k) => {
+      const x = byKeyMap[k.id] || { reqs: 0, tokens: 0, cost: 0, today_reqs: 0, today_tokens: 0, today_cost: 0, month_reqs: 0, month_tokens: 0, month_cost: 0 };
+      return { ...k, reqs: x.reqs, tokens: x.tokens, cost: +x.cost.toFixed(2), today_reqs: x.today_reqs, today_tokens: x.today_tokens, today_cost: +x.today_cost.toFixed(2), month_reqs: x.month_reqs, month_tokens: x.month_tokens, month_cost: +x.month_cost.toFixed(2), spent_month_vnd: +x.month_cost.toFixed(2) };
+    });
+    const recent = logs.slice(-10).reverse();
     return RETURN_JSON({
       user: { id: user.id, name: user.name || user.email.split("@")[0], email: user.email, balance_vnd: user.balance_vnd, balance_usd: +(Number(user.balance_vnd) / C.USD_RATE).toFixed(2), role: user.role },
-      kpi: { requests: logs.length, input_tokens: inp, output_tokens: outp, cache_tokens: ca, cache_hit_rate: inp > 0 ? Math.round((ca / inp) * 1000) / 10 : 0, total_cost_vnd: +cost.toFixed(2) },
-      series: days, byModel, recent, keys: keysWithSpent,
+      kpi: { requests: all.reqs, input_tokens: all.input_tokens, output_tokens: all.output_tokens, cache_tokens: all.cache_tokens, cache_hit_rate: all.input_tokens > 0 ? Math.round((all.cache_tokens / all.input_tokens) * 1000) / 10 : 0, total_cost_vnd: all.cost, total_tokens: all.tokens },
+      today, month, year, all,
+      series: days, months, years, byModel, byKey, recent, keys: byKey.map((k) => ({ ...k })),
     });
   }
 
@@ -843,6 +873,19 @@ async function adminRoutes(req, env, db, url, p, method, user, C, safeJson) {
     const b = await safeJson();
     if (b.status && ["active", "suspended"].includes(b.status)) u.status = b.status;
     if (b.role && ["user", "admin"].includes(b.role)) u.role = b.role;
+    if (typeof b.name === "string") u.name = b.name.trim().slice(0, 80);
+    if (typeof b.email === "string" && b.email.trim()) {
+      const ne = b.email.trim().toLowerCase();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(ne)) return RETURN_JSON({ error: "Email không hợp lệ" }, 400);
+      const ex = await db.getUserByEmail(ne);
+      if (ex && ex.id !== u.id) return RETURN_JSON({ error: "Email đã được dùng bởi user khác" }, 409);
+      if (u.email && u.email.toLowerCase() !== ne) { try { await env.KV.delete("email:" + u.email.toLowerCase()); } catch {} }
+      u.email = ne;
+    }
+    if (typeof b.password === "string" && b.password) {
+      if (b.password.length < 6) return RETURN_JSON({ error: "Mật khẩu tối thiểu 6 ký tự" }, 400);
+      u.password_hash = await hashPassword(b.password);
+    }
     await db.putUser(u);
     return RETURN_JSON({ ok: true });
   }
@@ -908,6 +951,19 @@ async function adminRoutes(req, env, db, url, p, method, user, C, safeJson) {
     const id = Number(p.split("/").pop());
     await db.setArr("giftcodes", (await db.getArr("giftcodes")).filter((g) => g.id !== id));
     return RETURN_JSON({ ok: true });
+  }
+  if (p === "/api/admin/models/reset" && method === "POST") {
+    const models = await db.getModels();
+    const def = Object.fromEntries(DEFAULT_MODELS.map((m) => [m.id, m]));
+    let next = models.map((m) => {
+      const p = PRICE_V2[m.id] || (def[m.id] ? [def[m.id].input_cost_usd, def[m.id].output_cost_usd, def[m.id].cache_cost_usd] : [122.96, 431.67, 12]);
+      return { ...m, input_cost_usd: p[0], output_cost_usd: p[1], cache_cost_usd: p[2], price_version: PRICE_VERSION };
+    });
+    const missing = DEFAULT_MODELS.filter((d) => !next.some((m) => m.id === d.id));
+    if (missing.length) next = next.concat(missing.map((m) => ({ ...m, price_version: PRICE_VERSION })));
+    await db.putModels(next);
+    try { await caches.default.delete(new Request("https://aiapigiare.pages.dev/api/models")); } catch {}
+    return RETURN_JSON({ ok: true, count: next.length });
   }
   if (p === "/api/admin/models" && method === "GET") return RETURN_JSON({ models: (await db.getModels()).sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0)) });
   if (p === "/api/admin/models" && method === "POST") {
