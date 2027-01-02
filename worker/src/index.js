@@ -75,7 +75,7 @@ function cfg(env) {
     ACCOUNT_NAME: env.ACCOUNT_NAME || "NEON WHALE API",
     DEMO_MODE: String(env.DEMO_MODE ?? "1") !== "0",
     MIN_REQ_USD: Number(env.MIN_REQ_USD || 0.0001),
-    MIN_REQ_VND: Number(env.MIN_REQ_VND || 1),
+    MIN_REQ_VND: Number(env.MIN_REQ_VND || 2),
     GOOGLE_CLIENT_ID: env.GOOGLE_CLIENT_ID || "",
     GOOGLE_CLIENT_SECRET: env.GOOGLE_CLIENT_SECRET || "",
     GOOGLE_REDIRECT_URI: env.GOOGLE_REDIRECT_URI || "",
@@ -197,7 +197,7 @@ async function calcCostVnd(db, C, usage, modelId) {
   const output = Math.max(0, Number(usage.completion_tokens || 0));
   const cached = Math.max(0, Number(usage.prompt_tokens_details?.cached_tokens ?? usage.prompt_cache_hit_tokens ?? 0));
   const costVnd = +(((Math.max(0, input - cached) * p.input_cost_usd + cached * p.cache_cost_usd + output * p.output_cost_usd) / 1_000_000)).toFixed(4);
-  const billedVnd = +Math.max(costVnd, Number(C.MIN_REQ_VND || 1)).toFixed(4);
+  const billedVnd = +Math.max(costVnd, Number(C.MIN_REQ_VND || 2)).toFixed(4);
   return { costVnd: billedVnd, costUsd: 0, input, output, cached };
 }
 
@@ -258,6 +258,8 @@ async function chatCompletions(req, env, db, C, url) {
   const body = await req.json().catch(() => null);
   if (!body || !Array.isArray(body.messages)) return RETURN_JSON({ error: { message: "Body phải có messages" } }, 400);
   const model = String(body.model || "deepseek/deepseek-v4.1-flash-1214");
+  // Chỉ cho gọi model có trong bảng giá (tránh model lạ tính sai giá → lỗ)
+  { const _ms = await db.getModels(); if (!_ms.some((m) => m.id === model && m.active !== 0)) return RETURN_JSON({ error: { message: "Model không tồn tại hoặc chưa bật: " + model, type: "model_not_found" } }, 404); }
   const wantStream = body.stream === true;
 
   if (C.DEMO_MODE) {
