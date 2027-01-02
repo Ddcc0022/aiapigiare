@@ -176,6 +176,17 @@ async function loadUsers() {
 }
 $("userSearch").addEventListener("input", (e) => { userQuery = e.target.value.trim(); loadUsers(); });
 
+$("admCreateUserBtn")?.addEventListener("click", async () => {
+  const email = prompt("Email hoặc tên đăng nhập (vd: minhnghia3011):", ""); if (email === null) return;
+  const name = prompt("Tên hiển thị:", "") || "";
+  const password = prompt("Mật khẩu (>= 6 ký tự):", ""); if (password === null) return;
+  const role = prompt("Role (user/admin):", "user") || "user";
+  try {
+    await api("/api/admin/users", { method: "POST", body: JSON.stringify({ email: email.trim(), name: name.trim(), password, role: role.trim() === "admin" ? "admin" : "user" }) });
+    toast("Đã tạo tài khoản"); loadUsers();
+  } catch (e) { toast(e.message); }
+});
+
 // ---------- Keys ----------
 async function loadKeys() {
   try {

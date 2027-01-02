@@ -45,7 +45,6 @@
       e.preventDefault();
       const email = document.getElementById("email").value.trim();
       const password = document.getElementById("password").value;
-      if (!/@gmail\.com$/i.test(email)) { showError(OAUTH_ERRORS.gmail_only); return; }
       try {
         const res = await fetch("/api/auth/login", {
           method: "POST", headers: { "Content-Type": "application/json" },
@@ -66,7 +65,6 @@
       const email = document.getElementById("email").value.trim();
       const password = document.getElementById("password").value;
       const password2 = document.getElementById("password2").value;
-      if (!/@gmail\.com$/i.test(email)) { showError(OAUTH_ERRORS.gmail_only); return; }
       if (password !== password2) { showError("Mật khẩu nhập lại không khớp."); return; }
       try {
         const res = await fetch("/api/auth/register", {

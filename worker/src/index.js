@@ -7,6 +7,8 @@ import { kvStore } from "./kvstore.js";
 const P2 = (s) => { try { return JSON.parse(s); } catch { return null; } };
 const enc = new TextEncoder();
 const dec = new TextDecoder();
+const LOGIN_RE = /^(?:[^\s@]+@[^\s@]+\.[^\s@]+|[a-zA-Z0-9_.\-]{3,32})$/;
+const isLoginId = (s) => LOGIN_RE.test(String(s || "").trim());
 const RETURN_JSON = (data, status = 200, extra = {}) => new Response(JSON.stringify(data), { status, headers: { "Content-Type": "application/json; charset=utf-8", ...extra } });
 
 function getCookie(req, name) {
@@ -431,7 +433,7 @@ async function apiRoutes(req, env, db, url, path, method, C) {
   if (p === "/api/auth/register" && method === "POST") {
     const b = await safeJson();
     const email = String(b.email || "").trim().toLowerCase();
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return RETURN_JSON({ error: "Email không hợp lệ" }, 400);
+    if (!isLoginId(email)) return RETURN_JSON({ error: "Email hoặc tên đăng nhập không hợp lệ" }, 400);
     if (C.GMAIL_ONLY && !/@gmail\.com$/i.test(email)) return RETURN_JSON({ error: "Chỉ cho phép @gmail.com" }, 400);
     if (!b.password || String(b.password).length < 6) return RETURN_JSON({ error: "Mật khẩu tối thiểu 6 ký tự" }, 400);
     if (await db.getUserByEmail(email)) return RETURN_JSON({ error: "Email đã được đăng ký" }, 409);
@@ -829,6 +831,18 @@ async function adminRoutes(req, env, db, url, p, method, user, C, safeJson) {
       series, topUsers,
     });
   }
+  if (p === "/api/admin/users" && method === "POST") {
+    const b = await safeJson();
+    const loginId = String(b.email || b.username || "").trim().toLowerCase();
+    if (!isLoginId(loginId)) return RETURN_JSON({ error: "Email hoặc tên đăng nhập không hợp lệ" }, 400);
+    if (!b.password || String(b.password).length < 6) return RETURN_JSON({ error: "Mật khẩu tối thiểu 6 ký tự" }, 400);
+    if (await db.getUserByEmail(loginId)) return RETURN_JSON({ error: "Tài khoản đã tồn tại" }, 409);
+    const id = await db.nextId("u");
+    const role = b.role === "admin" ? "admin" : "user";
+    const user = { id, email: loginId, name: String(b.name || "").trim() || loginId, password_hash: await hashPassword(b.password), balance_vnd: Number(b.balance_vnd || 0), role, default_model: "deepseek/deepseek-v4.1-flash-1214", status: "active", created_at: db.nowIso() };
+    await db.putUser(user);
+    return RETURN_JSON({ ok: true, user: { id, email: loginId, name: user.name, role, balance_vnd: user.balance_vnd } });
+  }
   if (p === "/api/admin/users") {
     const q = (url.searchParams.get("q") || "").toLowerCase();
     const users = await db.listUsers();
@@ -876,7 +890,7 @@ async function adminRoutes(req, env, db, url, p, method, user, C, safeJson) {
     if (typeof b.name === "string") u.name = b.name.trim().slice(0, 80);
     if (typeof b.email === "string" && b.email.trim()) {
       const ne = b.email.trim().toLowerCase();
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(ne)) return RETURN_JSON({ error: "Email không hợp lệ" }, 400);
+      if (!isLoginId(ne)) return RETURN_JSON({ error: "Email hoặc tên đăng nhập không hợp lệ" }, 400);
       const ex = await db.getUserByEmail(ne);
       if (ex && ex.id !== u.id) return RETURN_JSON({ error: "Email đã được dùng bởi user khác" }, 409);
       if (u.email && u.email.toLowerCase() !== ne) { try { await env.KV.delete("email:" + u.email.toLowerCase()); } catch {} }
