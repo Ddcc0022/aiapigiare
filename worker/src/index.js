@@ -318,7 +318,7 @@ async function recordUsage(db, C, userId, keyId, model, usage, status, ttft) {
   const c = await calcCostVnd(db, C, usage, model);
   // trừ ví
   const u = await db.getUser(userId);
-  if (u) { u.balance_vnd = +(Math.max(0, Number(u.balance_vnd) - c.costVnd)).toFixed(2); await db.putUser(u); OVERVIEW_CACHE.delete(u.id); }
+  if (u) { u.balance_vnd = +(Math.max(0, Number(u.balance_vnd) - c.costVnd)).toFixed(4); await db.putUser(u); OVERVIEW_CACHE.delete(u.id); }
   const id = await db.nextId("log");
   await db.pushArr("logs", { id, user_id: userId, api_key_id: keyId, model, input_tokens: c.input, output_tokens: c.output, cache_tokens: c.cached, cost_vnd: c.costVnd, status, ttft_ms: ttft || 0, created_at: db.nowIso() }, 5000);
   return c;
