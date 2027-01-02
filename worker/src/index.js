@@ -316,7 +316,7 @@ async function chatCompletions(req, env, db, C, url) {
             if (!ttft) ttft = Date.now() - t0;
             buf += dec.decode(value, { stream: true });
             let nl;
-            const outLines = [];
+            const outEvents = [];
             while ((nl = buf.indexOf("\n")) >= 0) {
               const line = buf.slice(0, nl).trim(); buf = buf.slice(nl + 1);
               if (line.startsWith("data:")) {
@@ -326,12 +326,12 @@ async function chatCompletions(req, env, db, C, url) {
                     const j = JSON.parse(pl);
                     if (j.usage) usage = j.usage;
                     if (Array.isArray(j.choices)) for (const ch of j.choices) { if (ch && ch.delta) stripMeoaiDelta(ch.delta); }
-                    outLines.push("data: " + JSON.stringify(j));
-                  } catch { outLines.push(line); }
-                } else { outLines.push(line); }
-              } else if (line) { outLines.push(line); }
+                    outEvents.push("data: " + JSON.stringify(j) + "\n\n");
+                  } catch { outEvents.push(line + "\n\n"); }
+                } else { outEvents.push("data: [DONE]\n\n"); }
+              }
             }
-            if (outLines.length) controller.enqueue(enc.encode(outLines.join("\n") + "\n"));
+            if (outEvents.length) controller.enqueue(enc.encode(outEvents.join("")));
           }
         } catch {}
         controller.close();
