@@ -4,6 +4,7 @@
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const fmtNum = (n) => Number(n || 0).toLocaleString("vi-VN");
+function fmtTokens(n) { n = Number(n || 0); if (n >= 1e9) return (n / 1e9).toFixed(2) + "B"; if (n >= 1e6) return (n / 1e6).toFixed(2) + "M"; if (n >= 1e3) return (n / 1e3).toFixed(1) + "K"; return String(Math.round(n)); }
 const fmtVnd = (n) => Math.round(Number(n || 0)).toLocaleString("vi-VN") + "đ";
 function fmtTime(iso) {
   if (!iso) return "—";
@@ -159,17 +160,20 @@ async function loadUsers() {
   try {
     const d = await api(`/api/admin/users?q=${encodeURIComponent(userQuery)}`);
     const body = $("usersBody");
-    if (!d.users.length) { body.innerHTML = `<tr><td colspan="11" class="adm-empty">Không có người dùng.</td></tr>`; return; }
+    if (!d.users.length) { body.innerHTML = `<tr><td colspan="14" class="adm-empty">Không có người dùng.</td></tr>`; return; }
     body.innerHTML = d.users.map((u) => `<tr>
       <td class="mono">${u.id}</td>
       <td class="mono" style="font-size:12px">${esc(u.email)}</td>
       <td>${esc(u.name || "—")}</td>
       <td class="mono">${fmtVnd(u.balance_vnd)}</td>
+      <td class="mono">${fmtTokens(u.balance_tokens ?? Math.round((u.balance_vnd || 0) * 27000))}</td>
+      <td class="mono">${fmtVnd(u.spent)}</td>
+      <td class="mono">${fmtTokens(u.tokens_used ?? Math.round((u.spent || 0) * 27000))}</td>
+      <td class="mono" style="font-size:11.5px">${u.last_request ? fmtTime(u.last_request) : "—"}</td>
       <td><span class="badge-role ${u.role === "admin" ? "admin" : ""}">${u.role}</span></td>
       <td><span class="badge-role ${u.status === "active" ? "badge-active" : "badge-suspended"}">${u.status === "active" ? "active" : "suspended"}</span></td>
       <td class="mono">${u.keys_count}</td>
       <td class="mono">${fmtNum(u.reqs)}</td>
-      <td class="mono">${fmtVnd(u.spent)}</td>
       <td class="mono">${fmtTime(u.created_at)}</td>
       <td><div class="row-actions">
         <input class="input amt-input" id="amt_${u.id}" type="number" placeholder="VND" />

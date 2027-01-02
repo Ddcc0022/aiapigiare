@@ -54,7 +54,7 @@
       <!-- VIEW: OVERVIEW -->
       <section class="view active" id="view-overview">
         <div class="kpi-grid">
-          <div class="kpi-card"><div class="kpi-label">Số dư ví</div><div class="kpi-value" id="kpiBalance">₫0</div><div class="kpi-sub" id="kpiBalanceUsd">0đ</div></div>
+          <div class="kpi-card"><div class="kpi-label">Số dư ví</div><div class="kpi-value" id="kpiBalance">₫0</div><div class="kpi-sub" id="kpiBalanceTok">0 token khả dụng</div><div class="kpi-sub" id="kpiBalanceUsd">0đ</div></div>
           <div class="kpi-card"><div class="kpi-label">Đã dùng hôm nay</div><div class="kpi-value" id="kpiTodayCost">₫0</div><div class="kpi-sub" id="kpiTodaySub">0 token</div></div>
           <div class="kpi-card"><div class="kpi-label">Tổng đã dùng</div><div class="kpi-value" id="kpiTotalCost">₫0</div><div class="kpi-sub" id="kpiTotalSub">0 token</div></div>
           <div class="kpi-card"><div class="kpi-label">Tổng token</div><div class="kpi-value" id="kpiTokens">0</div><div class="kpi-sub" id="kpiTokenSub">in 0 · out 0</div></div>
@@ -161,11 +161,11 @@
             <div class="panel-head"><h3>Nạp tiền qua VietQR</h3><span class="mono muted" style="font-size:11.5px">VietinBank · tự động 24/7</span></div>
             <p class="muted" style="font-size:12.5px">Chọn mệnh giá hoặc nhập số tiền (tối thiểu <b>20.000đ</b>), bấm <b>Tạo lệnh nạp</b> để mở mã QR. Chuyển khoản đúng nội dung có sẵn chữ <b>SEVQR</b> — hệ thống tự kiểm tra mỗi 5 giây và cộng ví ngay khi nhận tiền.</p>
             <div style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0" id="amountPresets">
-              <button class="seg" data-amt="20000">20.000đ</button>
-              <button class="seg" data-amt="50000">50.000đ</button>
-              <button class="seg" data-amt="100000">100.000đ</button>
-              <button class="seg" data-amt="200000">200.000đ</button>
-              <button class="seg" data-amt="500000">500.000đ</button>
+              <button class="seg" data-amt="20000">20.000đ · 540M tok</button>
+              <button class="seg" data-amt="50000">50.000đ · 1,35B tok</button>
+              <button class="seg" data-amt="100000">100.000đ · 2,70B tok</button>
+              <button class="seg" data-amt="200000">200.000đ · 5,40B tok</button>
+              <button class="seg" data-amt="500000">500.000đ · 13,50B tok</button>
             </div>
             <div class="field" style="max-width:280px"><label>Số tiền nạp (VNĐ) — tối thiểu 20.000</label><input class="input" id="customAmount" type="number" min="20000" step="10000" value="50000" /></div>
             <div style="margin-top:14px">
@@ -321,7 +321,7 @@
             <div class="kv-row" style="margin-top:0"><span class="muted">Base URL</span><b class="mono" id="setBaseUrl">https://aiapigiare.pages.dev/v1</b></div>
             <div class="kv-row"><span class="muted">Key prefix</span><b class="mono">aigiare_sk_</b></div>
             <div class="kv-row"><span class="muted">Endpoints</span><b class="mono">/v1/chat/completions · /v1/models</b></div>
-            <div class="kv-row"><span class="muted">Hiệu suất giá (bình quân coding)</span><b class="mono" id="setMarkup">1.000đ ≈ 27M token</b></div>
+            <div class="kv-row"><span class="muted">Hiệu suất giá (bình quân coding)</span><b class="mono" id="setMarkup">1.000đ = 27.000.000 token</b></div>
           </div>
         </div>
       </section>
@@ -392,7 +392,7 @@
         <div class="panel" style="margin-bottom:14px">
           <div class="panel-head">
             <h3>Danh mục Model AI</h3>
-            <span class="mono muted" style="font-size:11px">Giá gốc (USD·VND) — web bán theo giá v3 (1.000đ ≈ 27M token bình quân), xem tab Model &amp; Bảng giá</span>
+            <span class="mono muted" style="font-size:11px">Giá gốc (USD·VND) — web bán theo giá v3 (1.000đ = 27.000.000 token (mọi model, input+output gộp)), xem tab Model &amp; Bảng giá</span>
           </div>
           <div class="ins-toolbar">
             <input class="input" id="catSearch" placeholder="Tìm model, provider…" />

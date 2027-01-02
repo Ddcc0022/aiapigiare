@@ -211,7 +211,7 @@ async function anthropicMessages(req, env, db, C, url) {
   if (k.expires_enabled && k.expires_at) { const exp = new Date(k.expires_at).getTime(); if (!isNaN(exp) && Date.now() > exp) return RETURN_JSON({ type: "error", error: { type: "permission_error", message: "API key expired" } }, 403); }
   const u = await db.getUser(k.user_id);
   if (!u || u.status !== "active") return RETURN_JSON({ type: "error", error: { type: "permission_error", message: "Account disabled" } }, 403);
-  if (Number(u.balance_vnd) < C.MIN_BALANCE_VND) return RETURN_JSON({ type: "error", error: { type: "invalid_request_error", message: "Insufficient balance" } }, 402);
+  if (Number(u.balance_vnd) <= 0) return RETURN_JSON({ type: "error", error: { type: "invalid_request_error", message: "Insufficient balance" } }, 402);
   const body = await req.json().catch(() => null);
   if (!body || !Array.isArray(body.messages)) return RETURN_JSON({ type: "error", error: { type: "invalid_request_error", message: "messages required" } }, 400);
   const model = String(body.model || "deepseek/deepseek-v4.1-flash-1214");
@@ -285,16 +285,17 @@ async function anthropicCountTokens(req, env, C) {
     return new Response(tx, { status: up.status, headers: { "Content-Type": "application/json" } });
   } catch (e) { return RETURN_JSON({ error: "count_tokens upstream error" }, 502); }
 }
+// Giá cố định toàn hệ thống: 1.000đ = 27.000.000 token (mọi model, input+output+cache gộp, không sàn, không biến động)
+const TOKENS_PER_VND = 27000; // 27.000.000 token / 1.000đ = 27.000 token/đ
+const vndToTokens = (v) => Math.max(0, Math.round(Number(v || 0) * TOKENS_PER_VND));
+const tokensToVnd = (t) => +(Number(t || 0) / TOKENS_PER_VND).toFixed(4);
 async function calcCostVnd(db, C, usage, modelId) {
-  const models = await db.getModels();
-  // Giá trong DB đã là VND / 1M token (đã gồm markup ×2,5 so với meoai)
-  const p = models.find((m) => m.id === modelId) || models[0] || { input_cost_usd: 122.96, output_cost_usd: 431.67, cache_cost_usd: 12 };
   const input = Math.max(0, Number(usage.prompt_tokens || 0));
   const output = Math.max(0, Number(usage.completion_tokens || 0));
   const cached = Math.max(0, Number(usage.prompt_tokens_details?.cached_tokens ?? usage.prompt_cache_hit_tokens ?? 0));
-  const costVnd = +(((Math.max(0, input - cached) * p.input_cost_usd + cached * p.cache_cost_usd + output * p.output_cost_usd) / 1_000_000)).toFixed(4);
-  const billedVnd = +Math.max(costVnd, Number(C.MIN_REQ_VND || 2)).toFixed(4);
-  return { costVnd: billedVnd, costUsd: 0, input, output, cached };
+  const total = input + output;
+  const costVnd = tokensToVnd(total);
+  return { costVnd, costUsd: 0, input, output, cached, total };
 }
 
 async function recordUsage(db, C, userId, keyId, model, usage, status, ttft) {
@@ -450,7 +451,7 @@ async function chatCompletions(req, env, db, C, url) {
   }
   const u = await db.getUser(k.user_id);
   if (!u || u.status !== "active") return RETURN_JSON({ error: { message: "Tài khoản bị khóa", type: "auth_error" } }, 403);
-  if (Number(u.balance_vnd) < C.MIN_BALANCE_VND) return RETURN_JSON({ error: { message: "Số dư không đủ", type: "insufficient_balance", code: "insufficient_balance" } }, 402);
+  if (Number(u.balance_vnd) <= 0) return RETURN_JSON({ error: { message: "Số dư không đủ — vui lòng nạp thêm tiền", type: "insufficient_balance", code: "insufficient_balance" } }, 402);
   // Giới hạn chi tiêu hàng tháng của key (VND) — tính từ logs trong tháng hiện tại
   if (Number(k.budget_limit_vnd) > 0) {
     const ym = new Date().toISOString().slice(0, 7); // YYYY-MM
@@ -694,7 +695,7 @@ async function apiRoutes(req, env, db, url, path, method, C) {
   if (p === "/api/auth/session") {
     const u = await getUser(req, env, db, C);
     if (!u) return RETURN_JSON({ authenticated: false });
-    return RETURN_JSON({ authenticated: true, user: { id: u.id, name: u.name || u.email.split("@")[0], email: u.email, balance_usd: +(Number(u.balance_vnd) / C.USD_RATE).toFixed(2), balance_vnd: u.balance_vnd, role: u.role } });
+    return RETURN_JSON({ authenticated: true, user: { id: u.id, name: u.name || u.email.split("@")[0], email: u.email, balance_usd: +(Number(u.balance_vnd) / C.USD_RATE).toFixed(2), balance_vnd: u.balance_vnd, balance_tokens: Math.max(0, Math.round(Number(u.balance_vnd || 0) * 27000)), role: u.role } });
   }
   if (p === "/api/auth/google/status") return RETURN_JSON({ configured: !!C.GOOGLE_CLIENT_ID, demo: !C.GOOGLE_CLIENT_ID });
   if (p === "/api/auth/google") {
@@ -759,7 +760,7 @@ async function apiRoutes(req, env, db, url, path, method, C) {
 
   // ---- ME ----
   if (p === "/api/me" && user) {
-    if (method === "GET") return RETURN_JSON({ user: { id: user.id, email: user.email, name: user.name, balance_vnd: user.balance_vnd, role: user.role, default_model: user.default_model, status: user.status, created_at: user.created_at } });
+    if (method === "GET") return RETURN_JSON({ user: { id: user.id, email: user.email, name: user.name, balance_vnd: user.balance_vnd, balance_tokens: Math.max(0, Math.round(Number(user.balance_vnd || 0) * 27000)), role: user.role, default_model: user.default_model, status: user.status, created_at: user.created_at } });
     if (method === "PATCH") {
       const b = await safeJson();
       let dirty = false;
@@ -803,17 +804,18 @@ async function apiRoutes(req, env, db, url, path, method, C) {
     const models = (await db.getModels()).filter((m) => m.active !== 0).sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0));
     const list = models.map((m) => ({
       id: m.id, object: "model", name: m.name || m.id,
-      // Giá VND / 1M token (đã gồm markup ×2,5 meoai)
-      input_per_1m: +Number(m.input_cost_usd).toFixed(2),
-      output_per_1m: +Number(m.output_cost_usd).toFixed(2),
-      cache_per_1m: +Number(m.cache_cost_usd).toFixed(2),
+      // GIÁ CỐ ĐỒNG NHẤT: 1.000đ = 27.000.000 token → 37.037 đ / 1M token cho mọi model & mọi loại token
+      input_per_1m: 37.04,
+      output_per_1m: 37.04,
+      cache_per_1m: 37.04,
       currency: "VND",
+      rate_tokens_per_vnd: 27000,
+      rate_vnd_per_1m: 37.04,
       context_window: m.context_window || "1M", max_out: m.max_out || "64K", variant: m.variant || "Bản gốc", tag: m.tag || "",
       description: m.description || "", provider: m.provider || "",
-      // ước tính bình quân coding: 83% cache · 15% input · 2% output
-      coding_avg_per_1m: +(0.83 * m.cache_cost_usd + 0.15 * m.input_cost_usd + 0.02 * m.output_cost_usd).toFixed(2),
+      coding_avg_per_1m: 37.04,
     }));
-    const resp = RETURN_JSON({ models: list, currency: "VND", markup: C.MARKUP, usd_rate: C.USD_RATE }, 200, { "Cache-Control": "public, max-age=60, s-maxage=60" });
+    const resp = RETURN_JSON({ models: list, currency: "VND", markup: C.MARKUP, usd_rate: C.USD_RATE, rate_tokens_per_vnd: 27000, rate_label: "1.000đ = 27.000.000 token" }, 200, { "Cache-Control": "public, max-age=60, s-maxage=60" });
     try { await caches.default.put(new Request(url.origin + "/api/models"), resp.clone()); } catch {}
     return resp;
   }
@@ -984,7 +986,7 @@ async function apiRoutes(req, env, db, url, path, method, C) {
   }
 
   // ---- BILLING ----
-  if (p === "/api/billing/info") return RETURN_JSON({ bank_id: C.BANK_ID, bank_account: C.BANK_ACCOUNT, bank_name: C.BANK_NAME, account_name: C.ACCOUNT_NAME, usd_rate: C.USD_RATE, markup: C.MARKUP, min_balance_vnd: C.MIN_BALANCE_VND, min_topup_vnd: 20000 });
+  if (p === "/api/billing/info") return RETURN_JSON({ bank_id: C.BANK_ID, bank_account: C.BANK_ACCOUNT, bank_name: C.BANK_NAME, account_name: C.ACCOUNT_NAME, usd_rate: C.USD_RATE, markup: C.MARKUP, min_balance_vnd: C.MIN_BALANCE_VND, min_topup_vnd: 20000, rate_tokens_per_vnd: 27000, rate_label: "1.000đ = 27.000.000 token" });
   if (p === "/api/billing/invoices" && user) return RETURN_JSON({ invoices: (await db.getArr("txs")).filter((t) => t.user_id === user.id).sort((a, b) => b.id - a.id).slice(0, 50) });
   if (p === "/api/billing/qr" && user) {
     const amount = Math.max(20000, Number(url.searchParams.get("amount") || 20000));
@@ -1157,7 +1159,13 @@ async function adminRoutes(req, env, db, url, p, method, user, C, safeJson) {
     const users = await db.listUsers();
     const keys = await db.listKeys();
     const logs = await db.getArr("logs");
-    let rows = users.map((u) => ({ id: u.id, email: u.email, name: u.name, balance_vnd: u.balance_vnd, role: u.role, status: u.status, created_at: u.created_at, keys_count: keys.filter((k) => k.user_id === u.id).length, reqs: logs.filter((l) => l.user_id === u.id).length, spent: +logs.filter((l) => l.user_id === u.id).reduce((s, l) => s + Number(l.cost_vnd || 0), 0).toFixed(2) })).sort((a, b) => b.id - a.id).slice(0, 200);
+    let rows = users.map((u) => {
+      const ulogs = logs.filter((l) => l.user_id === u.id);
+      const spent = +ulogs.reduce((s, l) => s + Number(l.cost_vnd || 0), 0).toFixed(2);
+      const tokUsed = ulogs.reduce((s, l) => s + Number(l.input_tokens || 0) + Number(l.output_tokens || 0), 0);
+      const lastReq = ulogs.length ? ulogs[ulogs.length - 1].created_at : null;
+      return { id: u.id, email: u.email, name: u.name, balance_vnd: u.balance_vnd, balance_tokens: Math.max(0, Math.round(Number(u.balance_vnd || 0) * 27000)), role: u.role, status: u.status, created_at: u.created_at, keys_count: keys.filter((k) => k.user_id === u.id).length, reqs: ulogs.length, spent, spent_tokens: Math.round(spent * 27000), tokens_used: tokUsed, last_request: lastReq };
+    }).sort((a, b) => b.id - a.id).slice(0, 200);
     if (q) rows = rows.filter((u) => u.email.toLowerCase().includes(q) || String(u.name || "").toLowerCase().includes(q) || String(u.id) === q);
     return RETURN_JSON({ users: rows });
   }

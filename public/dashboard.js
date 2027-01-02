@@ -93,12 +93,22 @@ $("balanceChip").addEventListener("click", () => switchView("topup"));
   } catch (e) { toast(e.message); }
 })();
 
+function fmtTokensShort(n) {
+  n = Number(n || 0);
+  if (n >= 1e9) return (n / 1e9).toFixed(2) + "B";
+  if (n >= 1e6) return (n / 1e6).toFixed(2) + "M";
+  if (n >= 1e3) return (n / 1e3).toFixed(1) + "K";
+  return String(Math.round(n));
+}
+const TOKENS_PER_VND = 27000;
 function syncBalance(u) {
   if (!u) return;
   state.user = { ...(state.user || {}), ...u };
-  $("balanceChip").textContent = fmtVnd(u.balance_vnd);
+  const tok = Math.max(0, Math.round(Number(u.balance_vnd || 0) * TOKENS_PER_VND));
+  $("balanceChip").textContent = fmtVnd(u.balance_vnd) + " · " + fmtTokensShort(tok) + " tok";
   $("kpiBalance").textContent = fmtVnd(u.balance_vnd);
-  $("kpiBalanceUsd").textContent = `Quy đổi 1đ = 1đ · ví VNĐ`;
+  if ($("kpiBalanceTok")) $("kpiBalanceTok").textContent = fmtNum(tok) + " token khả dụng";
+  $("kpiBalanceUsd").textContent = `1.000đ = 27.000.000 token`;
   if ($("memoText")) $("memoText").textContent = `SEVQR NAP ${u.id}`;
   if ($("memoText2")) $("memoText2").textContent = `SEVQR NAP ${u.id}`;
 }
@@ -113,9 +123,9 @@ function renderOverview() {
   const today = d.today || { cost: 0, tokens: 0, reqs: 0 };
   const all = d.all || { cost: k.total_cost_vnd || 0, tokens: (k.input_tokens || 0) + (k.output_tokens || 0), reqs: k.requests || 0 };
   if ($("kpiTodayCost")) $("kpiTodayCost").textContent = fmtVnd(today.cost);
-  if ($("kpiTodaySub")) $("kpiTodaySub").textContent = `${fmtNum(today.tokens)} token · ${fmtNum(today.reqs)} req`;
+  if ($("kpiTodaySub")) $("kpiTodaySub").textContent = `${fmtNum(today.tokens)} token · ${fmtNum(today.reqs)} req · ${fmtTokensShort((today.cost || 0) * TOKENS_PER_VND)} tok`;
   if ($("kpiTotalCost")) $("kpiTotalCost").textContent = fmtVnd(all.cost);
-  if ($("kpiTotalSub")) $("kpiTotalSub").textContent = `${fmtNum(all.tokens)} token · ${fmtNum(all.reqs)} req`;
+  if ($("kpiTotalSub")) $("kpiTotalSub").textContent = `${fmtNum(all.tokens)} token · ${fmtNum(all.reqs)} req · ${fmtTokensShort((all.cost || 0) * TOKENS_PER_VND)} tok`;
   if ($("kpiTokens")) $("kpiTokens").textContent = fmtNum(all.tokens || ((k.input_tokens || 0) + (k.output_tokens || 0)));
   if ($("kpiTokenSub")) $("kpiTokenSub").textContent = `in ${fmtNum(k.input_tokens)} · out ${fmtNum(k.output_tokens)}`;
   renderStatPeriod();
@@ -416,7 +426,7 @@ async function refreshQr() {
   try {
     const r = await api(`/api/billing/qr?amount=${amt}`);
     if ($("qrImg")) $("qrImg").src = r.qr;
-    if ($("tpAmount")) $("tpAmount").textContent = Number(r.amount).toLocaleString("vi-VN") + "đ";
+    if ($("tpAmount")) $("tpAmount").textContent = Number(r.amount).toLocaleString("vi-VN") + "đ = " + Math.round(Number(r.amount) * 27000).toLocaleString("vi-VN") + " token";
     if ($("tpBank")) $("tpBank").textContent = r.bank || (topupInfo && topupInfo.bank_name) || "";
     if ($("tpAcc")) $("tpAcc").textContent = r.account || (topupInfo && topupInfo.bank_account) || "";
     if ($("tpName")) $("tpName").textContent = r.account_name || (topupInfo && topupInfo.account_name) || "";
