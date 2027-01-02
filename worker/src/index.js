@@ -536,6 +536,7 @@ async function apiRoutes(req, env, db, url, path, method, C) {
   }
 
   const user = await getUser(req, env, db, C);
+  if (user && user.status !== "active") return RETURN_JSON({ error: "Tài khoản đã bị khóa" }, 403);
 
   // ---- ME ----
   if (p === "/api/me" && user) {
