@@ -57,7 +57,7 @@ function switchView(view) {
   if (view === "leaderboard" || view === "status" || view === "catalog") { if (window.Insights) window.Insights.enter(view); }
 }
 document.querySelectorAll(".nav-item[data-view]").forEach((b) => b.addEventListener("click", () => switchView(b.dataset.view)));
-$("adminLink").addEventListener("click", () => (location.href = "/admin-x7k2q9.html"));
+$("adminLink").addEventListener("click", () => (location.href = "/admin-x7k2q9"));
 document.querySelectorAll(".nav-item[data-view]").forEach((b) => b.addEventListener("click", () => switchView(b.dataset.view)));
 document.querySelectorAll("[data-goto]").forEach((b) => b.addEventListener("click", () => switchView(b.dataset.goto)));
 $("backHome").addEventListener("click", () => (location.href = "/"));
