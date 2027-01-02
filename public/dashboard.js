@@ -100,7 +100,7 @@ function fmtTokensShort(n) {
   if (n >= 1e3) return (n / 1e3).toFixed(1) + "K";
   return String(Math.round(n));
 }
-const TOKENS_PER_VND = 27000;
+const TOKENS_PER_VND = 22222;
 function syncBalance(u) {
   if (!u) return;
   state.user = { ...(state.user || {}), ...u };
@@ -108,7 +108,7 @@ function syncBalance(u) {
   $("balanceChip").textContent = fmtVnd(u.balance_vnd) + " · " + fmtTokensShort(tok) + " tok";
   $("kpiBalance").textContent = fmtVnd(u.balance_vnd);
   if ($("kpiBalanceTok")) $("kpiBalanceTok").textContent = fmtNum(tok) + " token khả dụng";
-  $("kpiBalanceUsd").textContent = `1.000đ = 27.000.000 token`;
+  $("kpiBalanceUsd").textContent = `45đ / 1M token · 1.000đ = 22,2M token`;
   if ($("memoText")) $("memoText").textContent = `SEVQR NAP ${u.id}`;
   if ($("memoText2")) $("memoText2").textContent = `SEVQR NAP ${u.id}`;
 }
@@ -651,12 +651,10 @@ function renderModelsCatalog() {
 }
 function updateCalc() {
   const cs = $("calcModel"); if (!cs || !state.models.length) return;
+  const m = state.models.find((x) => x.id === cs.value) || state.models[0];
   const inTok = Number($("calcIn").value || 0), outTok = Number($("calcOut").value || 0);
-  const totalTok = inTok + outTok;
-  const isQwen = /qwen/i.test(cs.value || "");
-  const rate = isQwen ? 1450 : 27000;
-  const vnd = totalTok / rate;
-  $("calcResult").textContent = `${totalTok.toLocaleString("vi-VN")} token ≈ ${vnd.toLocaleString("vi-VN",{maximumFractionDigits:4})}đ (${isQwen ? "Qwen · 1.000đ = 1.450.000 token" : "1.000đ = 27.000.000 token"})`;
+  const vnd = (inTok / 1e6) * Number(m.input_per_1m || 45) + (outTok / 1e6) * Number(m.output_per_1m || 45);
+  $("calcResult").textContent = `${(inTok + outTok).toLocaleString("vi-VN")} token ≈ ${vnd.toLocaleString("vi-VN",{maximumFractionDigits:4})}đ · ${m.input_per_1m}đ/1M (${m.id})`;
 }
 async function loadModelsView() {
   if (!state.models.length) await loadModels();

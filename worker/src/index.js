@@ -101,8 +101,8 @@ const DEFAULT_MODELS = [
 ];
 
 // Migration bảng giá version 2 (×2,5 meoai) — chạy mỗi cold start, no-op nếu đã version.
-const PRICE_VERSION = 4;
-const PRICE_V2 = { "deepseek/deepseek-v4.1-flash-1017-jb": [122.96, 431.67, 12], "z-ai/glm-5.3-flash-jb": [122.96, 431.67, 12], "deepseek/deepseek-v4.1-flash-1214": [122.96, 431.67, 12], "deepseek/deepseek-v4.1-flash-1214-jb": [122.96, 431.67, 12], "z-ai/glm-5.3-flash": [122.96, 431.67, 12], "deepseek/deepseek-v4.1-flash-1017": [122.96, 431.67, 12], "qwen/qwen4-uncensored": [715.6, 715.6, 715.6] };
+const PRICE_VERSION = 6;
+const PRICE_V2 = { "deepseek/deepseek-v4.1-flash-1017-jb": [45, 45, 45], "z-ai/glm-5.3-flash-jb": [45, 45, 45], "deepseek/deepseek-v4.1-flash-1214": [45, 45, 45], "deepseek/deepseek-v4.1-flash-1214-jb": [45, 45, 45], "z-ai/glm-5.3-flash": [45, 45, 45], "deepseek/deepseek-v4.1-flash-1017": [45, 45, 45], "qwen/qwen4-uncensored": [45, 45, 45] };
 async function migratePrices(db) {
   if (MIGRATE_DONE) return;
   try {
@@ -285,18 +285,33 @@ async function anthropicCountTokens(req, env, C) {
     return new Response(tx, { status: up.status, headers: { "Content-Type": "application/json" } });
   } catch (e) { return RETURN_JSON({ error: "count_tokens upstream error" }, 502); }
 }
-// Giá cố định: mọi model 1.000đ = 27.000.000 token; riêng qwen/qwen4-uncensored 1.000đ = 14.500.000 token
-const TOKENS_PER_VND = 27000;
-const TOKENS_PER_VND_QWEN = 1450;
-function tokensPerVndFor(modelId) { return String(modelId || "").toLowerCase().includes("qwen") ? TOKENS_PER_VND_QWEN : TOKENS_PER_VND; }
+// Giá bán lấy từ bảng models (admin sửa được): input/output/cache = VND trên 1M token.
+// Mặc định 37,04đ/1M (1.000đ = 27M token); riêng qwen 689,66đ/1M (1.000đ = 1,45M token).
+// Nếu model chưa có giá (>0) thì fallback tỉ lệ cố định.
+const TOKENS_PER_VND = 22222; // 1.000đ = 22.222.222 token (45đ/1M)
+const TOKENS_PER_VND_QWEN = 22222;
 async function calcCostVnd(db, C, usage, modelId) {
   const input = Math.max(0, Number(usage.prompt_tokens || 0));
   const output = Math.max(0, Number(usage.completion_tokens || 0));
   const cached = Math.max(0, Number(usage.prompt_tokens_details?.cached_tokens ?? usage.prompt_cache_hit_tokens ?? 0));
   const total = input + output;
-  const rate = tokensPerVndFor(modelId);
-  const costVnd = +(total / rate).toFixed(4);
-  return { costVnd, costUsd: 0, input, output, cached, total };
+  let costVnd = 0;
+  try {
+    const models = await db.getModels();
+    const m = models.find((x) => x.id === modelId);
+    const inP = Number(m && m.input_cost_usd), outP = Number(m && m.output_cost_usd), cacheP = Number(m && m.cache_cost_usd);
+    if (m && inP > 0 && outP > 0) {
+      const c = cacheP > 0 ? cacheP : inP;
+      costVnd = ((Math.max(0, input - cached) * inP + cached * c + output * outP) / 1e6);
+    } else {
+      const rate = String(modelId || "").toLowerCase().includes("qwen") ? TOKENS_PER_VND_QWEN : TOKENS_PER_VND;
+      costVnd = total / rate;
+    }
+  } catch {
+    const rate = String(modelId || "").toLowerCase().includes("qwen") ? TOKENS_PER_VND_QWEN : TOKENS_PER_VND;
+    costVnd = total / rate;
+  }
+  return { costVnd: +Math.max(0, costVnd).toFixed(4), costUsd: 0, input, output, cached, total };
 }
 
 async function recordUsage(db, C, userId, keyId, model, usage, status, ttft) {
@@ -806,17 +821,17 @@ async function apiRoutes(req, env, db, url, path, method, C) {
     const list = models.map((m) => ({
       id: m.id, object: "model", name: m.name || m.id,
       // GIÁ CỐ ĐỊNH: mọi model 1.000đ = 27M token (37,04đ/1M); riêng qwen 1.000đ = 1,45M token (689,66đ/1M)
-      input_per_1m: /qwen/i.test(m.id) ? 689.66 : 37.04,
-      output_per_1m: /qwen/i.test(m.id) ? 689.66 : 37.04,
-      cache_per_1m: /qwen/i.test(m.id) ? 689.66 : 37.04,
+      input_per_1m: +(Number(m.input_cost_usd) || 45).toFixed(2),
+      output_per_1m: +(Number(m.output_cost_usd) || 45).toFixed(2),
+      cache_per_1m: +(Number(m.cache_cost_usd) || 45).toFixed(2),
       currency: "VND",
-      rate_tokens_per_vnd: /qwen/i.test(m.id) ? 1450 : 27000,
-      rate_vnd_per_1m: /qwen/i.test(m.id) ? 689.66 : 37.04,
+      rate_tokens_per_vnd: Math.round(1e6 / (Number(m.input_cost_usd) || 45)),
+      rate_vnd_per_1m: +(Number(m.input_cost_usd) || 45).toFixed(2),
       context_window: m.context_window || "1M", max_out: m.max_out || "64K", variant: m.variant || "Bản gốc", tag: m.tag || "",
       description: m.description || "", provider: m.provider || "",
-      coding_avg_per_1m: /qwen/i.test(m.id) ? 689.66 : 37.04,
+      coding_avg_per_1m: +(Number(m.input_cost_usd) || 45).toFixed(2),
     }));
-    const resp = RETURN_JSON({ models: list, currency: "VND", markup: C.MARKUP, usd_rate: C.USD_RATE, rate_tokens_per_vnd: 27000, rate_label: "1.000đ = 27.000.000 token" }, 200, { "Cache-Control": "public, max-age=60, s-maxage=60" });
+    const resp = RETURN_JSON({ models: list, currency: "VND", markup: C.MARKUP, usd_rate: C.USD_RATE, rate_tokens_per_vnd: 22222, rate_label: "1.000đ = 22.222.222 token (45đ/1M)" }, 200, { "Cache-Control": "public, max-age=60, s-maxage=60" });
     try { await caches.default.put(new Request(url.origin + "/api/models"), resp.clone()); } catch {}
     return resp;
   }
@@ -987,7 +1002,7 @@ async function apiRoutes(req, env, db, url, path, method, C) {
   }
 
   // ---- BILLING ----
-  if (p === "/api/billing/info") return RETURN_JSON({ bank_id: C.BANK_ID, bank_account: C.BANK_ACCOUNT, bank_name: C.BANK_NAME, account_name: C.ACCOUNT_NAME, usd_rate: C.USD_RATE, markup: C.MARKUP, min_balance_vnd: C.MIN_BALANCE_VND, min_topup_vnd: 20000, rate_tokens_per_vnd: 27000, rate_label: "1.000đ = 27.000.000 token" });
+  if (p === "/api/billing/info") return RETURN_JSON({ bank_id: C.BANK_ID, bank_account: C.BANK_ACCOUNT, bank_name: C.BANK_NAME, account_name: C.ACCOUNT_NAME, usd_rate: C.USD_RATE, markup: C.MARKUP, min_balance_vnd: C.MIN_BALANCE_VND, min_topup_vnd: 20000, rate_tokens_per_vnd: 22222, rate_label: "1.000đ = 22.222.222 token (45đ/1M)" });
   if (p === "/api/billing/invoices" && user) return RETURN_JSON({ invoices: (await db.getArr("txs")).filter((t) => t.user_id === user.id).sort((a, b) => b.id - a.id).slice(0, 50) });
   if (p === "/api/billing/qr" && user) {
     const amount = Math.max(20000, Number(url.searchParams.get("amount") || 20000));
