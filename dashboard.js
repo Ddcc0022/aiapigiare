@@ -356,8 +356,33 @@ if (document.querySelector("#stPeriodTabs .seg")) document.querySelector("#stPer
 
 // ---------- Topup ----------
 let topupInfo = null, currentAmount = 50000;
+let topupPollTimer = null, topupLastId = 0;
+async function checkTopupOnce(init) {
+  try {
+    const d = await api("/api/billing/check?since=" + (init ? topupLastId : topupLastId));
+    if (!init) {
+      const fresh = d.new_txs || [];
+      if (fresh.length) {
+        const sum = fresh.reduce((s, x) => s + Number(x.amount_vnd || 0), 0);
+        toast("Đã nhận " + fmtVnd(sum) + " vào ví!");
+        syncBalance({ ...(state.user || {}), balance_vnd: d.balance_vnd });
+        const inv = await api("/api/billing/invoices");
+        renderInvoices(inv.invoices);
+        await loadOverview();
+      }
+    }
+    topupLastId = Math.max(topupLastId, Number(d.latest_id || 0));
+    if (init) topupLastId = Number(d.latest_id || 0);
+  } catch (e) {}
+}
+function startTopupPoll() {
+  if (topupPollTimer) return;
+  topupPollTimer = setInterval(() => { const v = $("view-topup"); if (v && v.classList.contains("active")) checkTopupOnce(false); }, 5000);
+}
 async function loadTopup() {
   try {
+    startTopupPoll();
+    await checkTopupOnce(true);
     topupInfo = await api("/api/billing/info");
     $("bankName").textContent = topupInfo.bank_name;
     $("bankAcc").textContent = topupInfo.bank_account;

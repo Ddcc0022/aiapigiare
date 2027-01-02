@@ -69,10 +69,10 @@ function cfg(env) {
     JWT_SECRET: env.JWT_SECRET || "dev_secret",
     KEY_PREFIX: env.KEY_PREFIX || "aigiare_sk_",
     USD_RATE: Number(env.USD_RATE || 26000),
-    BANK_ID: env.BANK_ID || "970416",
-    BANK_ACCOUNT: env.BANK_ACCOUNT || "21616047",
-    BANK_NAME: env.BANK_NAME || "ACB",
-    ACCOUNT_NAME: env.ACCOUNT_NAME || "NEON WHALE API",
+    BANK_ID: env.BANK_ID || "970436",
+    BANK_ACCOUNT: env.BANK_ACCOUNT || "1054244469",
+    BANK_NAME: env.BANK_NAME || "Vietcombank",
+    ACCOUNT_NAME: env.ACCOUNT_NAME || "NGUYEN MINH NGHIA",
     DEMO_MODE: String(env.DEMO_MODE ?? "1") !== "0",
     MIN_REQ_USD: Number(env.MIN_REQ_USD || 0.0001),
     MIN_REQ_VND: Number(env.MIN_REQ_VND || 2),
@@ -752,6 +752,13 @@ async function apiRoutes(req, env, db, url, path, method, C) {
     const memo = `NAP ${user.id}`;
     return RETURN_JSON({ qr: `https://img.vietqr.io/image/${C.BANK_ID}-${C.BANK_ACCOUNT}-compact2.png?amount=${amount}&addInfo=${encodeURIComponent(memo)}&accountName=${encodeURIComponent(C.ACCOUNT_NAME)}`, memo, amount, bank: C.BANK_NAME, account: C.BANK_ACCOUNT, account_name: C.ACCOUNT_NAME });
   }
+    if (p === "/api/billing/check" && user) {
+    const since = Number(url.searchParams.get("since") || 0);
+    const txs = (await db.getArr("txs")).filter((x) => x.user_id === user.id);
+    const fresh = txs.filter((x) => Number(x.id) > since).sort((a, b) => a.id - b.id);
+    const u2 = await db.getUser(user.id);
+    return RETURN_JSON({ balance_vnd: u2 ? u2.balance_vnd : user.balance_vnd, tx_count: txs.length, new_txs: fresh, latest_id: txs.reduce((mx, x) => Math.max(mx, Number(x.id) || 0), 0), server_time: db.nowIso() });
+  }
   if (p === "/api/giftcodes/redeem" && method === "POST" && user) {
     const { code } = await safeJson();
     const c2 = String(code || "").trim().toUpperCase();
@@ -779,21 +786,24 @@ async function apiRoutes(req, env, db, url, path, method, C) {
     const secret = (req.headers.get("Authorization") || "").replace(/^(Apikey|Bearer)\s+/i, "") || url.searchParams.get("secret") || "";
     if (C.WEBHOOK_SECRET && secret !== C.WEBHOOK_SECRET) return RETURN_JSON({ error: "Invalid webhook secret" }, 401);
     const b = await safeJson();
-    const txRef = String(b.referenceCode || b.tx_ref || b.id || b.reference || `auto_${Date.now()}_${randHex(4)}`);
+    const txRef = String(b.referenceCode || b.tx_ref || b.id || b.reference || b.transactionId || `auto_${Date.now()}_${randHex(4)}`);
     const amount = Number(b.transferAmount ?? b.amount ?? b.amount_vnd ?? 0);
     const desc = String(b.content ?? b.description ?? "");
+    const txType = String(b.transferType ?? b.type ?? "in").toLowerCase();
     if (!amount || amount <= 0) return RETURN_JSON({ error: "Số tiền không hợp lệ" }, 400);
-    const m = desc.match(/(?:NAP|nap)\s*[#_-]?\s*(?:aigiare_|nghia_)?(\d{1,9})/i) || desc.match(/(\d{3,9})/);
+    if (txType === "out" || txType === "debit") return RETURN_JSON({ ok: true, ignored: "outgoing" });
+    const m = desc.match(/(?:NAP|nap)\s*[#_:-]?\s*(?:aigiare_|nghia_)?(\d{1,9})/i);
     const uid = m ? Number(m[1]) : null;
-    if (!uid) return RETURN_JSON({ error: "Không tìm thấy user_id" }, 400);
+    if (!uid) return RETURN_JSON({ error: "Không tìm thấy user_id trong nội dung" }, 400);
     const target = await db.getUser(uid);
     if (!target) return RETURN_JSON({ error: "Không tìm thấy user" }, 404);
     const txs = await db.getArr("txs");
     if (txs.some((t) => t.tx_ref === txRef)) return RETURN_JSON({ ok: true, duplicate: true, tx_ref: txRef });
     const txId = await db.nextId("tx");
-    await db.pushArr("txs", { id: txId, tx_ref: txRef, user_id: uid, amount_vnd: amount, description: desc, created_at: db.nowIso() });
-    target.balance_vnd = Number(target.balance_vnd || 0) + amount;
-    await db.putUser(target);
+    await db.pushArr("txs", { id: txId, tx_ref: txRef, user_id: uid, amount_vnd: amount, description: desc, created_at: db.nowIso(), source: "sepay" });
+    const fresh = await db.getUser(uid);
+    fresh.balance_vnd = Number(fresh ? fresh.balance_vnd : target.balance_vnd || 0) + amount;
+    await db.putUser(fresh || target);
     return RETURN_JSON({ ok: true, duplicate: false, tx_ref: txRef, user_id: uid, amount_vnd: amount });
   }
 
