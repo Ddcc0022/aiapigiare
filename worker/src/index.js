@@ -244,8 +244,8 @@ async function anthropicMessages(req, env, db, C, url) {
                     if (j.type === "message_start" && j.message) { j.message.model = model; }
                     if (j.type === "message_start" && j.message && j.message.usage) { const uu = j.message.usage; usage.prompt_tokens = Number(uu.input_tokens || 0); usage.cache_tokens = Number(uu.cache_read_input_tokens || 0); usage.completion_tokens = Number(uu.output_tokens || 0); }
                     if (j.type === "message_delta" && j.usage) { usage.completion_tokens = Number(j.usage.output_tokens || usage.completion_tokens || 0); }
-                    if (j.type === "content_block_delta" && j.delta && typeof j.delta.text === "string") j.delta.text = tagFilter.push(j.delta.text).out;
-                    if (j.type === "content_block_start" && j.content_block && typeof j.content_block.text === "string") j.content_block.text = tagFilter.push(j.content_block.text).out;
+                    if (j.type === "content_block_delta" && j.delta) { for (const f of ["text", "thinking"]) { if (typeof j.delta[f] === "string") j.delta[f] = tagFilter.push(j.delta[f]).out; } }
+                    if (j.type === "content_block_start" && j.content_block) { for (const f of ["text", "thinking"]) { if (typeof j.content_block[f] === "string") j.content_block[f] = tagFilter.push(j.content_block[f]).out; } }
                     outEvents.push("data: " + JSON.stringify(j) + "\n\n");
                   } catch { outEvents.push(line + "\n\n"); }
                 }
@@ -325,6 +325,17 @@ function stripMeoaiText(s) {
 }
 // Stream filter: giữ 1 đoạn đuôi ngắn (tail) mỗi lần gọi để bắt nhãn bị cắt giữa các chunk.
 // Hàm trả về { out: phần chắc chắn an toàn để phát ngay, tail: phần giữ lại chờ chunk sau }.
+// Bóc mọi dấu vết thương hiệu upstream khỏi dữ liệu JSON trả khách
+function scrubUpstreamBranding(v) {
+  const brandRe = /(?:https?:\/\/(?:api\.)?meoai\.top[^\s"')\]}]*|(?:api\.)?meoai\.top|meoai)/gi;
+  const walk = (x) => {
+    if (typeof x === "string") return x.replace(brandRe, "").replace(/\s{2,}/g, " ").trim().replace(/^\s*[-·|]\s*/, "");
+    if (Array.isArray(x)) return x.map(walk);
+    if (x && typeof x === "object") { const o = {}; for (const k of Object.keys(x)) o[k] = walk(x[k]); return o; }
+    return x;
+  };
+  return walk(v);
+}
 function createTagStreamFilter() {
   let tail = "";
   // Có thể đoạn đuôi là tiền tố (không phân biệt hoa thường) của "[MEOAI]"?
