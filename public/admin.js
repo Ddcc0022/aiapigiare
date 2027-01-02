@@ -89,6 +89,43 @@ async function loadStats() {
     renderTopUsers(d.topUsers);
   } catch (e) { toast(e.message); }
 }
+// ---------- PROFIT ----------
+async function loadProfit() {
+  try {
+    const d = await api("/api/admin/profit");
+    $("pfRev").textContent = fmtVnd(d.all.revenue_vnd);
+    $("pfRevSub").textContent = d.all.reqs + " request · hôm nay " + fmtVnd(d.today.revenue_vnd);
+    $("pfCost").textContent = fmtVnd(d.all.cost_vnd);
+    $("pfCostSub").textContent = d.all.unpriced_reqs ? ("chưa có giá cho " + d.all.unpriced_reqs + " req") : "theo token thực tế";
+    $("pfProfit").textContent = (d.all.profit_vnd >= 0 ? "+" : "") + fmtVnd(d.all.profit_vnd);
+    $("pfProfit").style.color = d.all.profit_vnd >= 0 ? "#34d399" : "#f87171";
+    $("pfProfitSub").textContent = "hôm nay: " + fmtVnd(d.today.profit_vnd) + " · tháng: " + fmtVnd(d.month.profit_vnd);
+    $("pfMargin").textContent = d.all.margin_pct + "%";
+    $("pfMarginSub").textContent = "tổng cộng · tháng " + d.month.margin_pct + "%";
+    $("pfPricesInfo").textContent = d.meoai_prices_loaded ? ("bảng giá meoai: " + d.meoai_model_count + " model") : "không lấy được bảng giá meoai";
+    renderProfitChart(d.days || []);
+    const days = d.days || [];
+    $("pfDaysBody").innerHTML = days.length ? days.map((x) => `<tr><td class="mono">${x.d}</td><td>${x.reqs}</td><td class="mono">${fmtVnd(x.revenue_vnd)}</td><td class="mono">${fmtVnd(x.cost_vnd)}</td><td class="mono" style="color:${x.profit_vnd >= 0 ? "#34d399" : "#f87171"}">${x.profit_vnd >= 0 ? "+" : ""}${fmtVnd(x.profit_vnd)}</td><td>${x.margin_pct}%</td></tr>`).join("") : `<tr><td colspan="6" class="empty-cell">Chưa có dữ liệu</td></tr>`;
+    const models = d.byModel || [];
+    $("pfModelsBody").innerHTML = models.length ? models.map((m) => `<tr><td class="mono" style="font-size:11.5px">${esc(m.model)}</td><td>${m.reqs}</td><td class="mono">${fmtVnd(m.revenue_vnd)}</td><td class="mono">${fmtVnd(m.cost_vnd)}</td><td class="mono" style="color:${m.profit_vnd >= 0 ? "#34d399" : "#f87171"}">${m.profit_vnd >= 0 ? "+" : ""}${fmtVnd(m.profit_vnd)}</td><td>${m.margin_pct}%</td></tr>`).join("") : `<tr><td colspan="6" class="empty-cell">Chưa có dữ liệu</td></tr>`;
+    const us = d.byUser || [];
+    $("pfUsersBody").innerHTML = us.length ? us.map((u) => `<tr><td title="${esc(u.email)}">${esc(u.email)}</td><td>${u.reqs}</td><td class="mono">${fmtVnd(u.revenue_vnd)}</td><td class="mono">${fmtVnd(u.cost_vnd)}</td><td class="mono" style="color:${u.profit_vnd >= 0 ? "#34d399" : "#f87171"}">${u.profit_vnd >= 0 ? "+" : ""}${fmtVnd(u.profit_vnd)}</td></tr>`).join("") : `<tr><td colspan="5" class="empty-cell">Chưa có dữ liệu</td></tr>`;
+  } catch (e) { toast(e.message); }
+}
+function renderProfitChart(days) {
+  const svg = $("pfChart"); const W = 700, H = 200, P = 24;
+  if (!days.length) { svg.innerHTML = ""; return; }
+  const max = Math.max(1, ...days.map((x) => Math.abs(x.profit_vnd)));
+  const bw = (W - P * 2) / days.length;
+  let bars = "";
+  days.forEach((x, i) => {
+    const h = Math.max(2, (Math.abs(x.profit_vnd) / max) * (H - P * 2 - 20));
+    const bx = P + i * bw + 4, by = H - P - h, w = bw - 8;
+    bars += `<rect x="${bx}" y="${by}" width="${w}" height="${h}" rx="4" fill="${x.profit_vnd >= 0 ? "#34d399" : "#f87171"}" opacity="0.85"><title>${x.d}: lời ${fmtVnd(x.profit_vnd)} / thu ${fmtVnd(x.revenue_vnd)} / chi ${fmtVnd(x.cost_vnd)}</title></rect>`;
+    bars += `<text x="${bx + w / 2}" y="${H - 6}" text-anchor="middle" fill="#7c8798" font-size="9">${x.d.slice(5)}</text>`;
+  });
+  svg.innerHTML = bars;
+}
 function renderChart(series) {
   const svg = $("admChart"); const W = 700, H = 200, P = 24;
   const days = [];

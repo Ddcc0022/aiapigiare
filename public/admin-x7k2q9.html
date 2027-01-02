@@ -33,6 +33,7 @@
       </a>
       <div class="nav-section">Quản trị</div>
       <button class="nav-item active" data-adm-view="stats">▣ Tổng quan</button>
+      <button class="nav-item" data-adm-view="profit">↗ Doanh thu &amp; Lợi nhuận</button>
       <button class="nav-item" data-adm-view="users">☰ Người dùng</button>
       <button class="nav-item" data-adm-view="keys">⚷ API Keys</button>
       <button class="nav-item" data-adm-view="usage">≡ Nhật ký Usage</button>
@@ -77,6 +78,31 @@
           <div class="adm-panel">
             <h3>Top người dùng theo chi phí</h3>
             <div id="admTopUsers"><span class="muted">Chưa có dữ liệu</span></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- PROFIT -->
+      <section class="adm-view" id="adm-profit">
+        <div class="adm-kpis">
+          <div class="adm-kpi"><div class="lbl">Doanh thu (thu khách)</div><div class="val" id="pfRev">₫0</div><div class="sub" id="pfRevSub">tổng cộng</div></div>
+          <div class="adm-kpi"><div class="lbl">Chi phí meoai (gốc)</div><div class="val" id="pfCost">₫0</div><div class="sub" id="pfCostSub">ước tính theo token thực</div></div>
+          <div class="adm-kpi"><div class="lbl">Lợi nhuận</div><div class="val" id="pfProfit" style="color:#34d399">₫0</div><div class="sub" id="pfProfitSub">chênh lệch thu - chi</div></div>
+          <div class="adm-kpi"><div class="lbl">Biên lợi nhuận</div><div class="val" id="pfMargin">0%</div><div class="sub" id="pfMarginSub">margin / doanh thu</div></div>
+        </div>
+        <div class="adm-panel">
+          <div class="adm-panel-head"><h3>Theo ngày (14 ngày gần nhất)</h3><span class="mono muted" style="font-size:11.5px" id="pfPricesInfo">đang tải bảng giá meoai…</span></div>
+          <div class="chart-wrap"><svg id="pfChart" viewBox="0 0 700 200" preserveAspectRatio="none"></svg></div>
+          <div class="table-scroll" style="margin-top:12px"><table class="data-table"><thead><tr><th>Ngày</th><th>Request</th><th>Doanh thu</th><th>Chi phí meoai</th><th>Lợi nhuận</th><th>Margin</th></tr></thead><tbody id="pfDaysBody"></tbody></table></div>
+        </div>
+        <div class="adm-grid-2">
+          <div class="adm-panel">
+            <h3>Lợi nhuận theo model</h3>
+            <div class="table-scroll"><table class="data-table"><thead><tr><th>Model</th><th>Req</th><th>Thu</th><th>Chi</th><th>Lời</th><th>Margin</th></tr></thead><tbody id="pfModelsBody"></tbody></table></div>
+          </div>
+          <div class="adm-panel">
+            <h3>Top người dùng (theo doanh thu)</h3>
+            <div class="table-scroll"><table class="data-table"><thead><tr><th>User</th><th>Req</th><th>Thu</th><th>Chi</th><th>Lời</th></tr></thead><tbody id="pfUsersBody"></tbody></table></div>
           </div>
         </div>
       </section>
@@ -247,7 +273,7 @@
   <div class="toast-stack" id="toastStack"></div>
   <script src="insights.js?v=8"></script>
   <script src="admin-insights.js?v=8"></script>
-  <script src="admin.js?v=9"></script>
+  <script src="admin.js?v=10"></script>
 </body>
 </html>
 

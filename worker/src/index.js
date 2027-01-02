@@ -864,6 +864,63 @@ async function adminRoutes(req, env, db, url, p, method, user, C, safeJson) {
       series, topUsers,
     });
   }
+  // ---- PROFIT: doanh thu web - chi phi meoai (lay bang gia /v1/models cua meoai) ----
+  if (p === "/api/admin/profit" && method === "GET") {
+    // Lấy bảng giá gốc meoai (public /v1/models có field pricing) — cache 10 phút bằng Cache API
+    let meoPrices = null;
+    try {
+      const cacheKey = new Request("https://aiapigiare.pages.dev/__cache/meoai_models_pricing");
+      const cached = await caches.default.match(cacheKey);
+      if (cached) meoPrices = await cached.json();
+      else {
+        const mr = await fetch(C.MEOAI_BASE_URL + "/models", { headers: { Authorization: `Bearer ${C.MEOAI_API_KEY}` } });
+        if (mr.ok) {
+          const mj = await mr.json();
+          meoPrices = {};
+          for (const m of (mj.data || [])) { if (m && m.id && m.pricing) meoPrices[m.id] = m.pricing; }
+          const resp = new Response(JSON.stringify(meoPrices), { headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=600" } });
+          try { await caches.default.put(cacheKey, resp.clone()); } catch {}
+        }
+      }
+    } catch {}
+    const logs = await db.getArr("logs");
+    const users = await db.listUsers();
+    const um = users.reduce((m, u) => (m[u.id] = u, m), {});
+    const calc = (l) => {
+      const inp = Number(l.input_tokens || 0), out = Number(l.output_tokens || 0), cache = Number(l.cache_tokens || 0);
+      const p = meoPrices && meoPrices[l.model];
+      let cost = null;
+      if (p) {
+        const unc = Math.max(0, inp - cache);
+        cost = (unc * Number(p.input_per_1m_vnd || 0) + cache * Number(p.cache_read_per_1m_vnd || p.input_per_1m_vnd || 0) + out * Number(p.output_per_1m_vnd || 0)) / 1e6;
+        const minC = Number(p.min_request_cost_vnd || 0); if (minC > 0 && cost < minC) cost = minC;
+      }
+      const rev = Number(l.cost_vnd || 0);
+      return { rev, cost, profit: cost == null ? null : rev - cost };
+    };
+    const now = new Date();
+    const todayStr = now.toISOString().slice(0, 10);
+    const monthStr = now.toISOString().slice(0, 7);
+    const agg = (arr) => {
+      let rev = 0, cost = 0, miss = 0;
+      for (const l of arr) { const c = calc(l); rev += c.rev; if (c.cost == null) miss++; else cost += c.cost; }
+      return { reqs: arr.length, revenue_vnd: +rev.toFixed(2), cost_vnd: +cost.toFixed(2), profit_vnd: +(rev - cost).toFixed(2), margin_pct: rev > 0 ? +(((rev - cost) / rev) * 100).toFixed(1) : 0, unpriced_reqs: miss };
+    };
+    const days = [];
+    for (let i = 29; i >= 0; i--) { const ds = new Date(Date.now() - i * 86400000).toISOString().slice(0, 10); days.push({ d: ds, ...agg(logs.filter((l) => String(l.created_at || "").slice(0, 10) === ds)) }); }
+    const byModelMap = {};
+    for (const l of logs) { const k = l.model || "?"; if (!byModelMap[k]) byModelMap[k] = []; byModelMap[k].push(l); }
+    const byModel = Object.entries(byModelMap).map(([m, arr]) => ({ model: m, ...agg(arr), meoai_price: meoPrices && meoPrices[m] ? { input: meoPrices[m].input_per_1m_vnd, output: meoPrices[m].output_per_1m_vnd, cache: meoPrices[m].cache_read_per_1m_vnd } : null })).sort((a, b) => b.revenue_vnd - a.revenue_vnd);
+    const byUserMap = {};
+    for (const l of logs) { const k = l.user_id; if (!byUserMap[k]) byUserMap[k] = []; byUserMap[k].push(l); }
+    const byUser = Object.entries(byUserMap).map(([uid, arr]) => ({ user_id: Number(uid), email: um[uid]?.email || "—", name: um[uid]?.name || "", ...agg(arr) })).sort((a, b) => b.revenue_vnd - a.revenue_vnd).slice(0, 15);
+    const all = agg(logs);
+    return RETURN_JSON({
+      meoai_prices_loaded: !!meoPrices, meoai_model_count: meoPrices ? Object.keys(meoPrices).length : 0,
+      all, today: agg(logs.filter((l) => String(l.created_at || "").slice(0, 10) === todayStr)), month: agg(logs.filter((l) => String(l.created_at || "").slice(0, 7) === monthStr)),
+      days: days.slice(-14), byModel, byUser,
+    });
+  }
   if (p === "/api/admin/users" && method === "POST") {
     const b = await safeJson();
     const loginId = String(b.email || b.username || "").trim().toLowerCase();
