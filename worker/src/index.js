@@ -873,7 +873,7 @@ async function apiRoutes(req, env, db, url, path, method, C) {
 
   // ---- OVERVIEW ----
   if (p === "/api/overview" && user) {
-    { const c = OVERVIEW_CACHE.get(user.id); if (c && Date.now() - c.t < 5000) return RETURN_JSON({ ...c.d, user: { ...c.d.user, balance_vnd: user.balance_vnd, balance_usd: +(Number(user.balance_vnd) / C.USD_RATE).toFixed(2) } }); }
+    { const c = OVERVIEW_CACHE.get(user.id); if (c && Date.now() - c.t < 5000) return RETURN_JSON({ ...c.d, user: { ...c.d.user, balance_vnd: user.balance_vnd, balance_tokens: Math.max(0, Math.round(Number(user.balance_vnd || 0) * 27000)), balance_usd: +(Number(user.balance_vnd) / C.USD_RATE).toFixed(2) } }); }
     const logs = (await db.getArr("logs")).filter((l) => l.user_id === user.id);
     const tok = (l) => Number(l.input_tokens || 0) + Number(l.output_tokens || 0);
     const agg = (arr) => ({ reqs: arr.length, input_tokens: arr.reduce((s, l) => s + Number(l.input_tokens || 0), 0), output_tokens: arr.reduce((s, l) => s + Number(l.output_tokens || 0), 0), cache_tokens: arr.reduce((s, l) => s + Number(l.cache_tokens || 0), 0), tokens: arr.reduce((s, l) => s + tok(l), 0), cost: +arr.reduce((s, l) => s + Number(l.cost_vnd || 0), 0).toFixed(4) });
@@ -923,7 +923,7 @@ async function apiRoutes(req, env, db, url, path, method, C) {
     });
     const recent = logs.slice(-10).reverse();
     const __ov = {
-      user: { id: user.id, name: user.name || user.email.split("@")[0], email: user.email, balance_vnd: user.balance_vnd, balance_usd: +(Number(user.balance_vnd) / C.USD_RATE).toFixed(2), role: user.role },
+      user: { id: user.id, name: user.name || user.email.split("@")[0], email: user.email, balance_vnd: user.balance_vnd, balance_tokens: Math.max(0, Math.round(Number(user.balance_vnd || 0) * 27000)), balance_usd: +(Number(user.balance_vnd) / C.USD_RATE).toFixed(2), role: user.role, last_request: (logs.length ? logs[logs.length - 1].created_at : null) },
       kpi: { requests: all.reqs, input_tokens: all.input_tokens, output_tokens: all.output_tokens, cache_tokens: all.cache_tokens, cache_hit_rate: all.input_tokens > 0 ? Math.round((all.cache_tokens / all.input_tokens) * 1000) / 10 : 0, total_cost_vnd: all.cost, total_tokens: all.tokens },
       today, month, year, all,
       series: days, months, years, byModel, byKey, recent, keys: byKey.map((k) => ({ ...k })),
