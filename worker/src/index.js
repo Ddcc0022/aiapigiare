@@ -617,28 +617,28 @@ async function apiRoutes(req, env, db, url, path, method, C) {
     try {
       const r = await fetch(up, { headers: { "accept": "application/json", "user-agent": "aiapigiare-gateway" } });
       if (!r.ok) return RETURN_JSON({ error: "Không lấy được dữ liệu xếp hạng (upstream " + r.status + ")" }, 502);
-      const data = await r.json();
+      const data = scrubUpstreamBranding(await r.json());
       const resp = RETURN_JSON(data, 200, { "Cache-Control": "public, max-age=60, s-maxage=60" });
-      try { await caches.default.put(new Request(url.origin + "/api/meoai/leaderboard?period=" + per), resp.clone()); } catch {}
+      try { await caches.default.put(new Request(url.origin + "/api/upstream/leaderboard?period=" + per), resp.clone()); } catch {}
       return resp;
     } catch (e) { return RETURN_JSON({ error: "Không lấy được dữ liệu xếp hạng" }, 502); }
   }
   if (p === "/api/meoai/status" && method === "GET") {
     let cached = null;
-    try { cached = await caches.default.match(new Request(url.origin + "/api/meoai/status")); } catch {}
+    try { cached = await caches.default.match(new Request(url.origin + "/api/upstream/status")); } catch {}
     if (cached) return cached;
     try {
       const r = await fetch("https://api.meoai.top/v1/models/status", { headers: { "accept": "application/json", "user-agent": "aiapigiare-gateway" } });
       if (!r.ok) return RETURN_JSON({ error: "Không lấy được dữ liệu trạng thái (upstream " + r.status + ")" }, 502);
       const data = scrubUpstreamBranding(await r.json());
       const resp = RETURN_JSON(data, 200, { "Cache-Control": "public, max-age=20, s-maxage=20" });
-      try { await caches.default.put(new Request(url.origin + "/api/meoai/status"), resp.clone()); } catch {}
+      try { await caches.default.put(new Request(url.origin + "/api/upstream/status"), resp.clone()); } catch {}
       return resp;
     } catch (e) { return RETURN_JSON({ error: "Không lấy được dữ liệu trạng thái" }, 502); }
   }
   if ((p === "/api/meoai/models" || p === "/api/meoai/catalog") && method === "GET") {
     let cached = null;
-    try { cached = await caches.default.match(new Request(url.origin + "/api/meoai/models")); } catch {}
+    try { cached = await caches.default.match(new Request(url.origin + "/api/upstream/models")); } catch {}
     if (cached) return cached;
     try {
       const r = await fetch("https://meoai.top/api/public/models", { headers: { "accept": "application/json", "user-agent": "aiapigiare-gateway" } });
@@ -652,7 +652,7 @@ async function apiRoutes(req, env, db, url, path, method, C) {
         best_for: m.bestFor || [], description: m.description || "", icon_url: m.iconUrl || null, enabled: m.enabled !== false,
       }));
       const resp = RETURN_JSON(scrubUpstreamBranding({ models: list, generated_at: new Date().toISOString(), currency: "VND" }), 200, { "Cache-Control": "public, max-age=60, s-maxage=60" });
-      try { await caches.default.put(new Request(url.origin + "/api/meoai/models"), resp.clone()); } catch {}
+      try { await caches.default.put(new Request(url.origin + "/api/upstream/models"), resp.clone()); } catch {}
       return resp;
     } catch (e) { return RETURN_JSON({ error: "Không lấy được catalog model" }, 502); }
   }
