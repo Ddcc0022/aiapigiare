@@ -88,8 +88,8 @@ function syncBalance(u) {
   $("balanceChip").textContent = fmtVnd(u.balance_vnd);
   $("kpiBalance").textContent = fmtVnd(u.balance_vnd);
   $("kpiBalanceUsd").textContent = `Quy đổi 1đ = 1đ · ví VNĐ`;
-  $("memoText").textContent = `SEVQR NAP ${u.id}`;
-  $("memoText2").textContent = `SEVQR NAP ${u.id}`;
+  if ($("memoText")) $("memoText").textContent = `SEVQR NAP ${u.id}`;
+  if ($("memoText2")) $("memoText2").textContent = `SEVQR NAP ${u.id}`;
 }
 
 // ---------- Overview ----------
@@ -355,58 +355,85 @@ document.querySelectorAll("#stPeriodTabs .seg").forEach((b) => b.addEventListene
 if (document.querySelector("#stPeriodTabs .seg")) document.querySelector("#stPeriodTabs .seg").classList.add("active");
 
 // ---------- Topup ----------
-let topupInfo = null, currentAmount = 50000;
-let topupPollTimer = null, topupLastId = 0;
-async function checkTopupOnce(init) {
+let topupInfo = null, currentAmount = 50000, topupOrderAmount = 0;
+let topupPollTimer = null, topupLastId = 0, topupPollTimer2 = null;
+async function loadTopup() {
   try {
-    const d = await api("/api/billing/check?since=" + (init ? topupLastId : topupLastId));
-    if (!init) {
-      const fresh = d.new_txs || [];
-      if (fresh.length) {
-        const sum = fresh.reduce((s, x) => s + Number(x.amount_vnd || 0), 0);
-        toast("Đã nhận " + fmtVnd(sum) + " vào ví!");
-        syncBalance({ ...(state.user || {}), balance_vnd: d.balance_vnd });
-        const inv = await api("/api/billing/invoices");
-        renderInvoices(inv.invoices);
-        await loadOverview();
-      }
-    }
-    topupLastId = Math.max(topupLastId, Number(d.latest_id || 0));
-    if (init) topupLastId = Number(d.latest_id || 0);
-  } catch (e) {}
+    topupInfo = await api("/api/billing/info");
+    if ($("bankName")) $("bankName").textContent = topupInfo.bank_name;
+    if ($("bankAcc")) $("bankAcc").textContent = topupInfo.bank_account;
+    if ($("accName")) $("accName").textContent = topupInfo.account_name;
+    const inv = await api("/api/billing/invoices");
+    renderInvoices(inv.invoices);
+    const chk = await api("/api/billing/check?since=" + topupLastId);
+    topupLastId = Math.max(topupLastId, Number(chk.latest_id || 0));
+    startTopupPoll();
+  } catch (e) { toast(e.message); }
 }
 function startTopupPoll() {
   if (topupPollTimer) return;
-  topupPollTimer = setInterval(() => { const v = $("view-topup"); if (v && v.classList.contains("active")) checkTopupOnce(false); }, 5000);
+  topupPollTimer = setInterval(async () => {
+    try {
+      const d = await api("/api/billing/check?since=" + topupLastId);
+      const fresh = d.new_txs || [];
+      if (fresh.length) {
+        const sum = fresh.reduce((s, x) => s + Number(x.amount_vnd || 0), 0);
+        topupLastId = Math.max(topupLastId, Number(d.latest_id || 0));
+        toast("Đã nhận " + fmtVnd(sum) + " vào ví!");
+        syncBalance({ ...(state.user || {}), balance_vnd: d.balance_vnd });
+        const inv = await api("/api/billing/invoices"); renderInvoices(inv.invoices);
+        loadOverview();
+        if (topupOrderAmount) { const el = $("tpStatus"); if (el) { el.className = "ins-pill ok"; el.textContent = "✓ Đã nhận " + fmtVnd(sum) + " — ví đã cộng tiền"; } setTimeout(() => { if (topupOrderAmount) closeTopupModal(); }, 1400); }
+      }
+    } catch (e) {}
+  }, 5000);
 }
-async function loadTopup() {
-  try {
-    startTopupPoll();
-    await checkTopupOnce(true);
-    topupInfo = await api("/api/billing/info");
-    $("bankName").textContent = topupInfo.bank_name;
-    $("bankAcc").textContent = topupInfo.bank_account;
-    $("accName").textContent = topupInfo.account_name;
-    syncBalance(state.user);
-    await refreshQr();
-    const inv = await api("/api/billing/invoices");
-    renderInvoices(inv.invoices);
-  } catch (e) { toast(e.message); }
+function openTopupModal(amount) {
+  topupOrderAmount = Math.max(20000, Math.round(Number(amount || 20000)));
+  currentAmount = topupOrderAmount;
+  const m = $("topupModal"); if (!m) return;
+  m.classList.add("open"); m.setAttribute("aria-hidden", "false");
+  refreshQr();
+}
+function closeTopupModal() {
+  const m = $("topupModal"); if (!m) return;
+  m.classList.remove("open"); m.setAttribute("aria-hidden", "true");
+  topupOrderAmount = 0;
 }
 async function refreshQr() {
-  const r = await api(`/api/billing/qr?amount=${currentAmount}`);
-  $("qrImg").src = r.qr;
-  $("qrAmountLabel").textContent = `${Number(r.amount).toLocaleString("vi-VN")} ₫ · ${r.memo}`;
+  const amt = topupOrderAmount || currentAmount;
+  try {
+    const r = await api(`/api/billing/qr?amount=${amt}`);
+    if ($("qrImg")) $("qrImg").src = r.qr;
+    if ($("tpAmount")) $("tpAmount").textContent = Number(r.amount).toLocaleString("vi-VN") + "đ";
+    if ($("tpBank")) $("tpBank").textContent = r.bank || (topupInfo && topupInfo.bank_name) || "";
+    if ($("tpAcc")) $("tpAcc").textContent = r.account || (topupInfo && topupInfo.bank_account) || "";
+    if ($("tpName")) $("tpName").textContent = r.account_name || (topupInfo && topupInfo.account_name) || "";
+    if ($("tpMemo")) $("tpMemo").textContent = r.memo;
+    const el = $("tpStatus"); if (el) { el.className = "ins-pill warn"; el.textContent = "⏳ Đang chờ thanh toán… tự kiểm tra mỗi 5s"; }
+  } catch (e) { toast(e.message); }
 }
 document.querySelectorAll("#amountPresets .seg").forEach((b) => b.addEventListener("click", () => {
   document.querySelectorAll("#amountPresets .seg").forEach((x) => x.classList.remove("active"));
   b.classList.add("active");
   currentAmount = Number(b.dataset.amt);
-  $("customAmount").value = currentAmount;
-  refreshQr();
+  if ($("customAmount")) $("customAmount").value = currentAmount;
 }));
-$("customAmount").addEventListener("change", () => { currentAmount = Math.max(20000, Number($("customAmount").value || 20000)); refreshQr(); });
-$("copyMemo").addEventListener("click", () => { navigator.clipboard.writeText(`SEVQR NAP ${state.user.id}`).catch(() => {}); toast("Đã copy nội dung chuyển khoản"); });
+$("customAmount")?.addEventListener("input", () => {
+  const v = Number($("customAmount").value || 0);
+  if (v >= 20000) currentAmount = Math.round(v);
+  document.querySelectorAll("#amountPresets .seg").forEach((x) => x.classList.toggle("active", Number(x.dataset.amt) === currentAmount));
+});
+$("openTopupQr")?.addEventListener("click", () => {
+  const raw = Number($("customAmount")?.value || currentAmount || 0);
+  if (!raw || raw < 20000) { toast("Số tiền nạp tối thiểu 20.000đ"); return; }
+  openTopupModal(raw);
+});
+$("closeTopupModal")?.addEventListener("click", closeTopupModal);
+$("topupModal")?.addEventListener("click", (e) => { if (e.target === $("topupModal")) closeTopupModal(); });
+$("copyMemo")?.addEventListener("click", () => { const v = ($("tpMemo")?.textContent || "").trim(); if (!v || v === "—") return; navigator.clipboard.writeText(v).catch(() => {}); toast("Đã copy nội dung: " + v); });
+$("copyAmount")?.addEventListener("click", () => { const v = String(topupOrderAmount || currentAmount || ""); navigator.clipboard.writeText(v).catch(() => {}); toast("Đã copy số tiền: " + Number(v).toLocaleString("vi-VN") + "đ"); });
+$("topupRefreshHistory")?.addEventListener("click", async () => { try { const inv = await api("/api/billing/invoices"); renderInvoices(inv.invoices); toast("Đã làm mới lịch sử"); } catch (e) { toast(e.message); } });
 function renderInvoices(rows) {
   const body = $("invoicesBody");
   if (!rows || !rows.length) { body.innerHTML = `<tr><td colspan="4" class="empty-cell">Chưa có giao dịch nạp tiền.</td></tr>`; return; }

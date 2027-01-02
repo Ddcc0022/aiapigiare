@@ -158,8 +158,8 @@
       <section class="view" id="view-topup">
         <div class="dash-grid-2">
           <div class="panel">
-            <h3>Nạp tiền qua VietQR</h3>
-            <p class="muted" style="font-size:12.5px">Chuyển khoản <b>đúng nội dung</b> <code class="ic" id="memoText">SEVQR NAP 0</code> tới VietinBank <b>106886324698</b> (NGUYEN MINH NGHIA) — bắt buộc có chữ <b>SEVQR</b> để SePay báo về. Hệ thống <b>tự kiểm tra mỗi 5 giây</b> và cộng tiền vào ví ngay khi nhận được.</p>
+            <div class="panel-head"><h3>Nạp tiền qua VietQR</h3><span class="mono muted" style="font-size:11.5px">VietinBank · tự động 24/7</span></div>
+            <p class="muted" style="font-size:12.5px">Chọn mệnh giá hoặc nhập số tiền (tối thiểu <b>20.000đ</b>), bấm <b>Tạo lệnh nạp</b> để mở mã QR. Chuyển khoản đúng nội dung có sẵn chữ <b>SEVQR</b> — hệ thống tự kiểm tra mỗi 5 giây và cộng ví ngay khi nhận tiền.</p>
             <div style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0" id="amountPresets">
               <button class="seg" data-amt="20000">20.000đ</button>
               <button class="seg" data-amt="50000">50.000đ</button>
@@ -167,25 +167,26 @@
               <button class="seg" data-amt="200000">200.000đ</button>
               <button class="seg" data-amt="500000">500.000đ</button>
             </div>
-            <div class="field" style="max-width:260px"><label>Hoặc nhập số tiền (VNĐ)</label><input class="input" id="customAmount" type="number" min="20000" step="10000" value="50000" /></div>
+            <div class="field" style="max-width:280px"><label>Số tiền nạp (VNĐ) — tối thiểu 20.000</label><input class="input" id="customAmount" type="number" min="20000" step="10000" value="50000" /></div>
             <div style="margin-top:14px">
               <div class="kv-row" style="margin-top:0"><span class="muted">Ngân hàng</span><b id="bankName">—</b></div>
               <div class="kv-row"><span class="muted">Số tài khoản</span><b class="mono" id="bankAcc">—</b></div>
               <div class="kv-row"><span class="muted">Chủ tài khoản</span><b id="accName">—</b></div>
-              <div class="kv-row"><span class="muted">Nội dung</span><b class="mono" id="memoText2">SEVQR NAP 0</b></div>
             </div>
+            <div style="margin-top:16px"><button class="btn btn-dark" id="openTopupQr">Tạo lệnh nạp → Mở QR</button></div>
           </div>
-          <div class="panel" style="text-align:center">
-            <h3>Mã QR</h3>
-            <img id="qrImg" alt="VietQR" style="width:220px;height:220px;background:#fff;border-radius:12px;padding:8px" />
-            <div class="mono muted" style="font-size:11.5px;margin-top:8px" id="qrAmountLabel">—</div>
-            <div style="display:flex;gap:8px;margin-top:12px;justify-content:center">
-              <button class="btn btn-outline btn-sm" id="copyMemo">Copy nội dung</button>
-            </div>
+          <div class="panel">
+            <div class="panel-head"><h3>Hướng dẫn nạp</h3></div>
+            <ol class="plain-list" style="padding-left:18px;font-size:13px;line-height:1.9">
+              <li>Chọn/nhập số tiền nạp (từ 20.000đ) rồi bấm <b>Tạo lệnh nạp</b>.</li>
+              <li>Quét mã QR trong cửa sổ hiện ra (hoặc chuyển khoản tay).</li>
+              <li>Nội dung chuyển khoản <b>phải giữ nguyên</b> <code class="ic">SEVQR NAP &lt;user_id&gt;</code> — thiếu chữ SEVQR SePay không báo về.</li>
+              <li>Tiền vào ~5–30 giây → số dư tự cộng, mục lịch sử bên dưới tự cập nhật.</li>
+            </ol>
           </div>
         </div>
         <div class="panel" style="margin-top:14px">
-          <h3>Lịch sử nạp tiền</h3>
+          <div class="panel-head"><h3>Lịch sử nạp tiền</h3><button class="btn btn-outline btn-xs" id="topupRefreshHistory">Làm mới</button></div>
           <div class="table-scroll">
             <table class="data-table">
               <thead><tr><th>Mã giao dịch</th><th>Số tiền</th><th>Nội dung</th><th>Thời gian</th></tr></thead>
@@ -193,14 +194,31 @@
             </table>
           </div>
         </div>
-        <div class="panel" style="margin-top:14px">
-          <h3>Gift code</h3>
-          <div class="chat-input-row">
-            <input class="input" id="giftCode" placeholder="Nhập gift code (VD: NEONWELCOME)" />
-            <button class="btn btn-outline" id="redeemBtn">Đổi mã</button>
+      </section>
+
+      <!-- MODAL: QR nạp tiền -->
+      <div class="modal-backdrop" id="topupModal" aria-hidden="true">
+        <div class="modal-card" role="dialog" aria-modal="true" style="max-width:460px">
+          <div class="modal-head">
+            <h3>Lệnh nạp tiền</h3>
+            <button class="modal-close" id="closeTopupModal" aria-label="Đóng">✕</button>
+          </div>
+          <div class="modal-body" style="text-align:center">
+            <div class="mono" style="font-size:22px;color:var(--amber);margin-bottom:6px" id="tpAmount">0đ</div>
+            <img id="qrImg" alt="VietQR" style="width:240px;height:240px;background:#fff;border-radius:12px;padding:8px" />
+            <div class="mono muted" style="font-size:12px;margin-top:8px">Quét bằng app ngân hàng bất kỳ (VietQR 24/7)</div>
+            <div class="kv-row" style="margin-top:12px;text-align:left"><span class="muted">Ngân hàng</span><b id="tpBank">—</b></div>
+            <div class="kv-row" style="text-align:left"><span class="muted">Số tài khoản</span><b class="mono" id="tpAcc">—</b></div>
+            <div class="kv-row" style="text-align:left"><span class="muted">Chủ tài khoản</span><b id="tpName">—</b></div>
+            <div class="kv-row" style="text-align:left"><span class="muted">Nội dung</span><b class="mono" id="tpMemo">—</b></div>
+            <div style="display:flex;gap:8px;margin-top:12px;justify-content:center">
+              <button class="btn btn-dark btn-sm" id="copyMemo">Copy nội dung</button>
+              <button class="btn btn-outline btn-sm" id="copyAmount">Copy số tiền</button>
+            </div>
+            <div class="ins-pill warn" id="tpStatus" style="display:inline-block;margin-top:14px">⏳ Đang chờ thanh toán… tự kiểm tra mỗi 5s</div>
           </div>
         </div>
-      </section>
+      </div>
 
       <!-- VIEW: LOGS -->
       <section class="view" id="view-logs">
@@ -461,7 +479,7 @@
 
   <div class="toast-stack" id="toastStack"></div>
   <script src="insights.js?v=8"></script>
-  <script src="dashboard.js?v=8"></script>
+  <script src="dashboard.js?v=9"></script>
 </body>
 </html>
 
