@@ -226,6 +226,7 @@ async function anthropicMessages(req, env, db, C, url) {
     const stream = new ReadableStream({
       async start(controller) {
         let buf = "", usage = { prompt_tokens: 0, completion_tokens: 0, cache_tokens: 0 }, ttft = 0;
+        const tagFilter = createTagStreamFilter();
         try {
           while (true) {
             const { done, value } = await reader.read(); if (done) break;
@@ -242,8 +243,8 @@ async function anthropicMessages(req, env, db, C, url) {
                     // anthropic event: message_start has usage, content_block_delta text_delta, message_delta usage.output_tokens
                     if (j.type === "message_start" && j.message && j.message.usage) { const uu = j.message.usage; usage.prompt_tokens = Number(uu.input_tokens || 0); usage.cache_tokens = Number(uu.cache_read_input_tokens || 0); usage.completion_tokens = Number(uu.output_tokens || 0); }
                     if (j.type === "message_delta" && j.usage) { usage.completion_tokens = Number(j.usage.output_tokens || usage.completion_tokens || 0); }
-                    if (j.type === "content_block_delta" && j.delta && typeof j.delta.text === "string") j.delta.text = stripMeoaiText(j.delta.text);
-                    if (j.type === "content_block_start" && j.content_block && typeof j.content_block.text === "string") j.content_block.text = stripMeoaiText(j.content_block.text);
+                    if (j.type === "content_block_delta" && j.delta && typeof j.delta.text === "string") j.delta.text = tagFilter.push(j.delta.text).out;
+                    if (j.type === "content_block_start" && j.content_block && typeof j.content_block.text === "string") j.content_block.text = tagFilter.push(j.content_block.text).out;
                     outEvents.push("data: " + JSON.stringify(j) + "\n\n");
                   } catch { outEvents.push(line + "\n\n"); }
                 }
@@ -251,6 +252,10 @@ async function anthropicMessages(req, env, db, C, url) {
             }
             if (outEvents.length) controller.enqueue(enc.encode(outEvents.join("")));
           }
+        } catch {}
+        try {
+          const rest = tagFilter.flush();
+          if (rest) controller.enqueue(enc.encode("data: " + JSON.stringify({ type: "content_block_delta", index: 0, delta: { type: "text_delta", text: rest } }) + "\n\n"));
         } catch {}
         controller.close();
         waitUntilSafe(env, recordUsage(db, C, k.user_id, k.id, model, usage, up.status, ttft).catch(() => {}));
@@ -262,7 +267,7 @@ async function anthropicMessages(req, env, db, C, url) {
   let data = null;
   try { data = JSON.parse(text); } catch { return new Response(text, { status: up.status, headers: { "Content-Type": "application/json" } }); }
   if (up.ok && Array.isArray(data.content)) {
-    for (const c of data.content) { if (c && c.type === "text" && typeof c.text === "string") c.text = stripMeoaiText(c.text); }
+    for (const c of data.content) { if (c && typeof c.text === "string") c.text = stripMeoaiText(c.text); if (c && typeof c.thinking === "string") c.thinking = stripMeoaiText(c.thinking); }
     const uu = data.usage || {};
     await recordUsage(db, C, k.user_id, k.id, model, { prompt_tokens: Number(uu.input_tokens || 0), completion_tokens: Number(uu.output_tokens || 0), cache_tokens: Number(uu.cache_read_input_tokens || 0) }, up.status, Date.now() - t0);
   }
@@ -301,16 +306,96 @@ async function recordUsage(db, C, userId, keyId, model, usage, status, ttft) {
 
 // MeoAI (upstream) chèn tiền tố "[MEOAI]" vào đầu câu trả lời của vài model (vd GLM JB).
 // Gateway bỏ tiền tố này trước khi trả cho khách để không lộ nhà cung cấp.
-const MEOAI_RE = /\[MEOAI\]/gi;
+// ============================================================
+// Bộ lọc bóc nhãn nhận diện upstream khỏi mọi nội dung trả khách
+// Upstream có thể chèn [MEOAI] (dạng chữ) ở bất kỳ đâu, kể cả bị
+// stream cắt ngang giữa 2 chunk ("[MEO" + "AI]"). Dùng StreamFilter
+// có tail buffer để giữ lại phần cuối chunk có thể là đầu của nhãn.
+// ============================================================
+const UPSTREAM_TAG = "[MEOAI]";
+const TAG_LEN = UPSTREAM_TAG.length;
+// Nhận dạng nhãn bất kể hoa thường, có/không khoảng trắng thừa quanh chữ
+const UPSTREAM_TAG_RE = /\[\s*M\s*E\s*O\s*A\s*I\s*\]/gi;
+// Loại bỏ mọi dạng nhãn hiện trong một chuỗi (kể cả dạng bị chia khoảng trắng)
 function stripMeoaiText(s) {
   if (typeof s !== "string") return s;
-  return s.replace(MEOAI_RE, "").replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").replace(/^\s+/, "").replace(/[ \t]+$/, "");
+  return s.replace(UPSTREAM_TAG_RE, "").replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").replace(/^\s+/, "").replace(/[ \t]+$/, "");
 }
-function stripMeoaiDelta(delta) {
-  if (!delta || typeof delta.content !== "string") return delta;
-  if (delta.content.replace(/\s+/g, "") === "[MEOAI]") { delta.content = ""; return delta; }
-  delta.content = delta.content.replace(MEOAI_RE, "");
-  return delta;
+// Stream filter: giữ 1 đoạn đuôi ngắn (tail) mỗi lần gọi để bắt nhãn bị cắt giữa các chunk.
+// Hàm trả về { out: phần chắc chắn an toàn để phát ngay, tail: phần giữ lại chờ chunk sau }.
+function createTagStreamFilter() {
+  let tail = "";
+  // Có thể đoạn đuôi là tiền tố (không phân biệt hoa thường) của "[MEOAI]"?
+  function isPartialStart(s) {
+    const up = s.toUpperCase();
+    if (UPSTREAM_TAG.startsWith(up)) return true;
+    // dạng có khoảng trắng: "[ M E O"
+    const compact = up.replace(/\s+/g, "");
+    if (compact.length && "[MEOAI]".startsWith(compact)) return true;
+    return false;
+  }
+  return {
+    push(chunk) {
+      if (typeof chunk !== "string") return { out: "", tail: tail };
+      let s = tail + chunk;
+      tail = "";
+      // Xoá các nhãn hoàn chỉnh (có thể có khoảng trắng giữa các chữ)
+      s = s.replace(UPSTREAM_TAG_RE, "");
+      // Tìm đuôi có thể là đầu của nhãn bị cắt
+      const lastOpen = Math.max(s.lastIndexOf("["), s.lastIndexOf("［"));
+      if (lastOpen >= 0 && s.length - lastOpen <= TAG_LEN) {
+        const cand = s.slice(lastOpen);
+        if (isPartialStart(cand)) { tail = cand; s = s.slice(0, lastOpen); }
+      }
+      return { out: s, tail };
+    },
+    flush() { const r = stripMeoaiText(tail); tail = ""; return r; },
+    reset() { tail = ""; },
+  };
+}
+// Lọc mọi trường nội dung có thể chứa nhãn trong một object delta/message (OpenAI + Anthropic style)
+function scrubContentFields(obj, fn) {
+  if (!obj || typeof obj !== "object") return;
+  if (typeof obj.content === "string") obj.content = fn(obj.content);
+  if (typeof obj.reasoning_content === "string") obj.reasoning_content = fn(obj.reasoning_content);
+  if (typeof obj.reasoning === "string") obj.reasoning = fn(obj.reasoning);
+  if (typeof obj.text === "string") obj.text = fn(obj.text);
+  if (typeof obj.thinking === "string") obj.thinking = fn(obj.thinking);
+  if (Array.isArray(obj.content)) {
+    for (const part of obj.content) {
+      if (!part || typeof part !== "object") continue;
+      if (typeof part.text === "string") part.text = fn(part.text);
+      if (typeof part.thinking === "string") part.thinking = fn(part.thinking);
+    }
+  }
+}
+// Lọc trọn object phản hồi không stream (OpenAI chat.completion hoặc Anthropic message)
+function scrubResponsePayload(data) {
+  try {
+    if (Array.isArray(data.choices)) {
+      for (const ch of data.choices) {
+        if (ch && ch.message) scrubContentFields(ch.message, stripMeoaiText);
+        if (ch && typeof ch.text === "string") ch.text = stripMeoaiText(ch.text);
+      }
+    }
+    if (data && data.content) scrubContentFields(data, stripMeoaiText);
+    if (data && data.message && typeof data.message === "object" && data.message.content) scrubContentFields(data.message, stripMeoaiText);
+  } catch {}
+  return data;
+}
+// Lọc mọi object chunk SSE (stream) — trả về true nếu chunk sau khi lọc không còn gì nội dung (có thể bỏ)
+function scrubChunkObject(j, filterFn) {
+  if (!j || typeof j !== "object") return j;
+  if (Array.isArray(j.choices)) {
+    for (const ch of j.choices) {
+      if (ch && ch.delta) scrubContentFields(ch.delta, filterFn);
+      if (ch && typeof ch.text === "string") ch.text = filterFn(ch.text);
+    }
+  }
+  if (j.content_block) scrubContentFields(j.content_block, filterFn);
+  if (j.delta) scrubContentFields(j.delta, filterFn);
+  if (j.message) scrubContentFields(j.message, filterFn);
+  return j;
 }
 async function chatCompletions(req, env, db, C, url) {
   const t0 = Date.now();
@@ -401,6 +486,7 @@ async function chatCompletions(req, env, db, C, url) {
     const stream = new ReadableStream({
       async start(controller) {
         let buf = "", usage = null, ttft = 0;
+        const tagFilter = createTagStreamFilter();
         try {
           while (true) {
             const { done, value } = await reader.read(); if (done) break;
@@ -416,13 +502,32 @@ async function chatCompletions(req, env, db, C, url) {
                   try {
                     const j = JSON.parse(pl);
                     if (j.usage) usage = j.usage;
-                    if (Array.isArray(j.choices)) for (const ch of j.choices) { if (ch && ch.delta) stripMeoaiDelta(ch.delta); }
+                    // Lọc mọi trường nội dung qua filter có tail buffer (bắt nhãn bị cắt chunk)
+                    if (Array.isArray(j.choices)) {
+                      for (const ch of j.choices) {
+                        if (!ch || !ch.delta) continue;
+                        for (const field of ["content", "reasoning_content", "reasoning", "thinking"]) {
+                          if (typeof ch.delta[field] === "string") {
+                            const r = tagFilter.push(ch.delta[field]);
+                            ch.delta[field] = r.out;
+                          }
+                        }
+                      }
+                    }
                     outEvents.push("data: " + JSON.stringify(j) + "\n\n");
                   } catch { outEvents.push(line + "\n\n"); }
                 } else { outEvents.push("data: [DONE]\n\n"); }
               }
             }
             if (outEvents.length) controller.enqueue(enc.encode(outEvents.join("")));
+          }
+          // flush phần tail còn lại (nếu có) thành 1 event trước khi đóng
+          const rest = tagFilter.flush();
+          if (rest) {
+            try {
+              const finalEvt = { choices: [{ index: 0, delta: { content: rest }, finish_reason: null }] };
+              controller.enqueue(enc.encode("data: " + JSON.stringify(finalEvt) + "\n\n"));
+            } catch {}
           }
         } catch {}
         controller.close();
@@ -435,8 +540,8 @@ async function chatCompletions(req, env, db, C, url) {
   const text = await up.text();
   let data; try { data = JSON.parse(text); } catch { return new Response(text, { status: up.status, headers: { "Content-Type": "application/json" } }); }
   if (up.ok) await recordUsage(db, C, k.user_id, k.id, model, data.usage || { prompt_tokens: 0, completion_tokens: 0 }, up.status, Date.now() - t0);
-  // Bỏ tiền tố [MEOAI] của upstream khỏi nội dung trả khách
-  try { if (Array.isArray(data.choices)) for (const ch of data.choices) { if (ch && ch.message) { ch.message.content = stripMeoaiText(ch.message.content); if (typeof ch.message.reasoning_content === "string") ch.message.reasoning_content = stripMeoaiText(ch.message.reasoning_content); } } } catch {}
+  // Bóc mọi nhãn nhận diện upstream khỏi mọi trường nội dung trước khi trả khách
+  scrubResponsePayload(data);
   return RETURN_JSON(data, up.status);
 }
 
