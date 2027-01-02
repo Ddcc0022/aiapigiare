@@ -24,7 +24,7 @@
   ],
   "vars": {
     "MEOAI_BASE_URL": "https://api.meoai.top/v1",
-    "MARKUP_MULTIPLIER": "2.0",
+    "MARKUP_MULTIPLIER": "2.5",
     "MIN_BALANCE_VND": "500",
     "KEY_PREFIX": "aigiare_sk_",
     "USD_RATE": "26000",

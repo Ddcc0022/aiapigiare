@@ -85,7 +85,7 @@
       if (q && !((m.name || "") + " " + m.id + " " + (m.provider || "")).toLowerCase().includes(q)) return false;
       return true;
     });
-    if ($("acatNote")) $("acatNote").textContent = "Hiển thị " + list.length + " / " + acat.models.length + " model · giá gốc meoai (web đang bán ×2)";
+    if ($("acatNote")) $("acatNote").textContent = "Hiển thị " + list.length + " / " + acat.models.length + " model · giá gốc meoai (web đang bán ×2,5)";
     const sel = $("acatProvider");
     if (sel && sel.options.length <= 1) {
       [...new Set(acat.models.map((m) => m.provider).filter(Boolean))].sort().forEach((p) => { const src = acat.models.find((m) => m.provider === p) || {}; const o = document.createElement("option"); o.value = src.provider_slug || p; o.textContent = p; sel.appendChild(o); });
@@ -100,7 +100,7 @@
       if (m.jailbreak) chips.push('<span class="ins-chip hot">JB</span>');
       return '<div class="ins-card"><div class="ins-card-top"><span class="ins-card-icon">' + esc((m.name || '?').slice(0, 2)) + '</span><div style="min-width:0"><div class="ins-card-name">' + esc(m.name || m.id) + '</div><div class="ins-card-id">' + esc(m.id) + '</div></div></div>'
         + '<div class="ins-chips">' + chips.join("") + '</div>'
-        + '<div class="ins-card-prices"><div class="ins-price"><div class="k">In gốc</div><div class="v">' + (m.is_free ? "0đ" : vnd(m.input_per_1m)) + '</div></div><div class="ins-price"><div class="k">Out gốc</div><div class="v">' + (m.is_free ? "0đ" : vnd(m.output_per_1m)) + '</div></div><div class="ins-price"><div class="k">Bán ×2</div><div class="v">' + (m.is_free ? "0đ" : vnd(m.input_per_1m * 2)) + '</div></div></div>'
+        + '<div class="ins-card-prices"><div class="ins-price"><div class="k">In gốc</div><div class="v">' + (m.is_free ? "0đ" : vnd(m.input_per_1m)) + '</div></div><div class="ins-price"><div class="k">Out gốc</div><div class="v">' + (m.is_free ? "0đ" : vnd(m.output_per_1m)) + '</div></div><div class="ins-price"><div class="k">Bán ×2,5</div><div class="v">' + (m.is_free ? "0đ" : vnd(m.input_per_1m * 2.5)) + '</div></div></div>'
         + '<div class="ins-card-foot"><span class="ins-pct">' + esc(m.provider || "") + ' · ctx ' + esc(m.context_label || "") + '</span></div></div>';
     }).join("");
   }

@@ -104,7 +104,7 @@ const LEADERBOARD = [
   { name: "Claude Sonnet 5.6", vendor: "Anthropic", overall: 93, coding: 95, reasoning: 92, speed: 82, value: 74, context: "500K", price: "78.000đ / 390.000đ" },
   { name: "Claude Fable 5.2", vendor: "Anthropic", overall: 92, coding: 94, reasoning: 93, speed: 74, value: 65, context: "500K", price: "104.000đ / 520.000đ" },
   { name: "GPT-6.3 Astra", vendor: "OpenAI", overall: 94, coding: 93, reasoning: 95, speed: 84, value: 65, context: "1M", price: "104.000đ / 468.000đ" },
-  { name: "DeepSeek V4.1 Flash 1214", vendor: "AIApiGiare / DeepSeek", isDS: true, overall: 91, coding: 91, reasoning: 90, speed: 93, value: 99, context: "1M", price: "188đ–660đ / 1M" },
+  { name: "DeepSeek V4.1 Flash 1214", vendor: "AIApiGiare / DeepSeek", isDS: true, overall: 91, coding: 91, reasoning: 90, speed: 93, value: 99, context: "1M", price: "235đ–825đ / 1M" },
   { name: "Gemini 4 Carbon", vendor: "Google", overall: 93, coding: 91, reasoning: 94, speed: 85, value: 72, context: "2M", price: "52.000đ / 312.000đ" },
   { name: "GPT-6.2", vendor: "OpenAI", overall: 91, coding: 92, reasoning: 92, speed: 80, value: 69, context: "1M", price: "65.000đ / 260.000đ" },
   { name: "Gemini 4 Neon", vendor: "Google", overall: 90, coding: 88, reasoning: 91, speed: 90, value: 81, context: "2M", price: "26.000đ / 156.000đ" },

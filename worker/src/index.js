@@ -61,7 +61,7 @@ function cfg(env) {
   return {
     MEOAI_API_KEY: env.MEOAI_API_KEY || "",
     MEOAI_BASE_URL: (env.MEOAI_BASE_URL || "https://api.meoai.top/v1").replace(/\/+$/, ""),
-    MARKUP: Number(env.MARKUP_MULTIPLIER || 2.0),
+    MARKUP: Number(env.MARKUP_MULTIPLIER || 2.5),
     MIN_BALANCE_VND: Number(env.MIN_BALANCE_VND || 500),
     WEBHOOK_SECRET: env.WEBHOOK_SECRET || "",
     JWT_SECRET: env.JWT_SECRET || "dev_secret",
@@ -85,31 +85,38 @@ function cfg(env) {
 
 // ---------------- seed mặc định (chạy 1 lần nếu KV trống) ----------------
 const DEFAULT_MODELS = [
-  { id: "deepseek/deepseek-v4.1-flash-1017-jb", name: "DeepSeek-V4.1-Flash-1017 JB", variant: "Jailbreak", tag: "jaibreak", description: "DeepSeek-V4.1-Flash-1017 JB — bản jailbreak.", input_cost_usd: 188, output_cost_usd: 660, cache_cost_usd: 8, context_window: "1M", max_out: "64K", provider: "DeepSeek", active: 1, sort_order: 0 },
-  { id: "z-ai/glm-5.3-flash-jb", name: "GLM-5.3-Flash JB", variant: "Jailbreak", tag: "jaibreak", description: "GLM-5.3-Flash JB — bản jailbreak.", input_cost_usd: 108, output_cost_usd: 370, cache_cost_usd: 22, context_window: "1M", max_out: "64K", provider: "Z.AI (GLM)", active: 1, sort_order: 1 },
-  { id: "deepseek/deepseek-v4.1-flash-1214", name: "DeepSeek-V4.1-Flash-1214", variant: "Bản gốc", tag: "1214", description: "DeepSeek-V4.1-Flash-1214 — bản nâng cấp mới nhất từ 1017, cải thiện mạnh suy luận, lập trình, terminal/agentic, toán học và hỗ trợ gọi tool song song (Parallel Tool Calling) · Context 1M token.", input_cost_usd: 188, output_cost_usd: 660, cache_cost_usd: 8, context_window: "1M", max_out: "64K", provider: "DeepSeek", active: 1, sort_order: 2 },
-  { id: "deepseek/deepseek-v4.1-flash-1214-jb", name: "DeepSeek-V4.1-Flash-1214 JB", variant: "Jailbreak", tag: "jaibreak", description: "DeepSeek-V4.1-Flash-1214 JB — bản nâng cấp mới nhất từ 1017, cải thiện mạnh suy luận, lập trình, terminal/agentic, toán học và hỗ trợ gọi tool song song (Parallel Tool Calling) · Context 1M token.", input_cost_usd: 188, output_cost_usd: 660, cache_cost_usd: 8, context_window: "1M", max_out: "64K", provider: "DeepSeek", active: 1, sort_order: 3 },
-  { id: "z-ai/glm-5.3-flash", name: "GLM-5.3-Flash", variant: "GLM-5.3", tag: "glm", description: "GLM-5.3-Flash từ Z.AI — model đa phương thức thế hệ GLM-5 hỗ trợ ngữ cảnh 1M token, suy luận sâu (reasoning_effort: low/high/max), đọc ảnh và gọi công cụ chuẩn OpenAI & Anthropic SDK.", input_cost_usd: 108, output_cost_usd: 370, cache_cost_usd: 22, context_window: "1M", max_out: "64K", provider: "Z.AI (GLM)", active: 1, sort_order: 4 },
-  { id: "deepseek/deepseek-v4.1-flash-1017", name: "DeepSeek-V4.1-Flash-1017", variant: "Bản gốc", tag: "1214", description: "DeepSeek-V4.1-Flash-1017 — mô hình suy luận, lập trình, agentic và thị giác thế hệ mới.", input_cost_usd: 188, output_cost_usd: 660, cache_cost_usd: 8, context_window: "1M", max_out: "64K", provider: "DeepSeek", active: 1, sort_order: 5 },
+  { id: "deepseek/deepseek-v4.1-flash-1017-jb", name: "DeepSeek-V4.1-Flash-1017 JB", variant: "Jailbreak", tag: "jaibreak", description: "DeepSeek-V4.1-Flash-1017 JB — bản jailbreak.", input_cost_usd: 235, output_cost_usd: 825, cache_cost_usd: 10, context_window: "1M", max_out: "64K", provider: "DeepSeek", active: 1, sort_order: 0 },
+  { id: "z-ai/glm-5.3-flash-jb", name: "GLM-5.3-Flash JB", variant: "Jailbreak", tag: "jaibreak", description: "GLM-5.3-Flash JB — bản jailbreak.", input_cost_usd: 135, output_cost_usd: 462.5, cache_cost_usd: 27.5, context_window: "1M", max_out: "64K", provider: "Z.AI (GLM)", active: 1, sort_order: 1 },
+  { id: "deepseek/deepseek-v4.1-flash-1214", name: "DeepSeek-V4.1-Flash-1214", variant: "Bản gốc", tag: "1214", description: "DeepSeek-V4.1-Flash-1214 — bản nâng cấp mới nhất từ 1017, cải thiện mạnh suy luận, lập trình, terminal/agentic, toán học và hỗ trợ gọi tool song song (Parallel Tool Calling) · Context 1M token.", input_cost_usd: 235, output_cost_usd: 825, cache_cost_usd: 10, context_window: "1M", max_out: "64K", provider: "DeepSeek", active: 1, sort_order: 2 },
+  { id: "deepseek/deepseek-v4.1-flash-1214-jb", name: "DeepSeek-V4.1-Flash-1214 JB", variant: "Jailbreak", tag: "jaibreak", description: "DeepSeek-V4.1-Flash-1214 JB — bản nâng cấp mới nhất từ 1017, cải thiện mạnh suy luận, lập trình, terminal/agentic, toán học và hỗ trợ gọi tool song song (Parallel Tool Calling) · Context 1M token.", input_cost_usd: 235, output_cost_usd: 825, cache_cost_usd: 10, context_window: "1M", max_out: "64K", provider: "DeepSeek", active: 1, sort_order: 3 },
+  { id: "z-ai/glm-5.3-flash", name: "GLM-5.3-Flash", variant: "GLM-5.3", tag: "glm", description: "GLM-5.3-Flash từ Z.AI — model đa phương thức thế hệ GLM-5 hỗ trợ ngữ cảnh 1M token, suy luận sâu (reasoning_effort: low/high/max), đọc ảnh và gọi công cụ chuẩn OpenAI & Anthropic SDK.", input_cost_usd: 135, output_cost_usd: 462.5, cache_cost_usd: 27.5, context_window: "1M", max_out: "64K", provider: "Z.AI (GLM)", active: 1, sort_order: 4 },
+  { id: "deepseek/deepseek-v4.1-flash-1017", name: "DeepSeek-V4.1-Flash-1017", variant: "Bản gốc", tag: "1214", description: "DeepSeek-V4.1-Flash-1017 — mô hình suy luận, lập trình, agentic và thị giác thế hệ mới.", input_cost_usd: 235, output_cost_usd: 825, cache_cost_usd: 10, context_window: "1M", max_out: "64K", provider: "DeepSeek", active: 1, sort_order: 5 },
 ];
 
+// Migration bảng giá version 2 (×2,5 meoai) — chạy mỗi cold start, no-op nếu đã version.
+const PRICE_VERSION = 2;
+const PRICE_V2 = { "deepseek/deepseek-v4.1-flash-1214": [235, 825, 10], "deepseek/deepseek-v4.1-flash-1214-jb": [235, 825, 10], "deepseek/deepseek-v4.1-flash-1017": [235, 825, 10], "deepseek/deepseek-v4.1-flash-1017-jb": [235, 825, 10], "z-ai/glm-5.3-flash": [135, 462.5, 27.5], "z-ai/glm-5.3-flash-jb": [135, 462.5, 27.5], "qwen/qwen4-uncensored": [1341.75, 1341.75, 1341.75] };
+async function migratePrices(db) {
+  try {
+    const models = await db.getModels();
+    if (!models.length) return;
+    if (!models.some((m) => Number(m.price_version || 0) < PRICE_VERSION)) return;
+    const def = Object.fromEntries(DEFAULT_MODELS.map((m) => [m.id, m]));
+    const next = models.map((m) => {
+      const p = PRICE_V2[m.id] || (def[m.id] ? [def[m.id].input_cost_usd, def[m.id].output_cost_usd, def[m.id].cache_cost_usd] : [235, 825, 10]);
+      return { ...m, input_cost_usd: p[0], output_cost_usd: p[1], cache_cost_usd: p[2], price_version: PRICE_VERSION };
+    });
+    await db.putModels(next);
+    try { await caches.default.delete(new Request("https://aiapigiare.pages.dev/api/models")); } catch {}
+  } catch (e) {}
+}
 async function ensureSeed(env, db) {
   // Nhanh: chỉ đọc 1 key cờ "seeded" trước (1 KV read); nếu đã seed thì bỏ qua toàn bộ
   const flag = await env.KV.get("seeded");
   if (flag) return;
   let models = await db.getModels();
-  if (!models.length) { models = DEFAULT_MODELS.map((m) => ({ ...m })); await db.putModels(models); }
-  // Migration: nếu bảng giá trong KV còn là USD cũ (input < 1) -> đổi sang VND x2 meoai
-  const needsMigrate = models.some((m) => Number(m.input_cost_usd) < 1);
-  if (needsMigrate) {
-    const vnd = { "deepseek/deepseek-v4.1-flash-1214": [188, 660, 8], "deepseek/deepseek-v4.1-flash-1214-jb": [188, 660, 8], "deepseek/deepseek-v4.1-flash-1017": [188, 660, 8], "deepseek/deepseek-v4.1-flash-1017-jb": [188, 660, 8], "z-ai/glm-5.3-flash": [108, 370, 22], "z-ai/glm-5.3-flash-jb": [108, 370, 22] };
-    const def = Object.fromEntries(DEFAULT_MODELS.map((m) => [m.id, m]));
-    models = models.map((m) => {
-      const p = vnd[m.id] || (def[m.id] ? [def[m.id].input_cost_usd, def[m.id].output_cost_usd, def[m.id].cache_cost_usd] : [188, 660, 8]);
-      return { ...m, input_cost_usd: p[0], output_cost_usd: p[1], cache_cost_usd: p[2] };
-    });
-    await db.putModels(models);
-  }
+  if (!models.length) { models = DEFAULT_MODELS.map((m) => ({ ...m, price_version: 2 })); await db.putModels(models); }
+  await migratePrices(db);
   const giftcodes = await db.getArr("giftcodes");
   if (!giftcodes.length) {
     await db.setArr("giftcodes", [
@@ -147,6 +154,7 @@ async function handle(req, env, ctx) {
   if (path === "/health") return RETURN_JSON({ ok: true, service: "neonwhale", edge: true, db: "kv", ts: Date.now() });
   const db = kvStore(env.KV);
   await ensureSeed(env, db);
+  await migratePrices(db);
 
   if (path === "/v1/models") {
     const key = getBearer(req);
@@ -170,8 +178,8 @@ async function handle(req, env, ctx) {
 // ============================================================
 async function calcCostVnd(db, C, usage, modelId) {
   const models = await db.getModels();
-  // Giá trong DB đã là VND / 1M token (đã gồm markup x2 so với meoai)
-  const p = models.find((m) => m.id === modelId) || models[0] || { input_cost_usd: 188, output_cost_usd: 660, cache_cost_usd: 8 };
+  // Giá trong DB đã là VND / 1M token (đã gồm markup ×2,5 so với meoai)
+  const p = models.find((m) => m.id === modelId) || models[0] || { input_cost_usd: 235, output_cost_usd: 825, cache_cost_usd: 10 };
   const input = Math.max(0, Number(usage.prompt_tokens || 0));
   const output = Math.max(0, Number(usage.completion_tokens || 0));
   const cached = Math.max(0, Number(usage.prompt_tokens_details?.cached_tokens ?? usage.prompt_cache_hit_tokens ?? 0));
@@ -521,7 +529,7 @@ async function apiRoutes(req, env, db, url, path, method, C) {
     const models = (await db.getModels()).filter((m) => m.active !== 0).sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0));
     const list = models.map((m) => ({
       id: m.id, object: "model", name: m.name || m.id,
-      // Giá VND / 1M token (đã gồm markup x2 meoai)
+      // Giá VND / 1M token (đã gồm markup ×2,5 meoai)
       input_per_1m: +Number(m.input_cost_usd).toFixed(2),
       output_per_1m: +Number(m.output_cost_usd).toFixed(2),
       cache_per_1m: +Number(m.cache_cost_usd).toFixed(2),
@@ -879,7 +887,7 @@ async function adminRoutes(req, env, db, url, p, method, user, C, safeJson) {
     if (!id) return RETURN_JSON({ error: "Thiếu ID" }, 400);
     const models = await db.getModels();
     if (models.some((m) => m.id === id)) return RETURN_JSON({ error: "Model đã tồn tại" }, 409);
-    models.push({ id, name: String(b.name || id), variant: String(b.variant || "Bản gốc"), tag: String(b.tag || ""), description: String(b.description || ""), input_cost_usd: Number(b.input_cost_usd || 0), output_cost_usd: Number(b.output_cost_usd || 0), cache_cost_usd: Number(b.cache_cost_usd || 0), context_window: String(b.context_window || "1M"), max_out: String(b.max_out || "64K"), provider: String(b.provider || ""), sort_order: Number(b.sort_order || 99), active: 1 });
+    models.push({ id, name: String(b.name || id), variant: String(b.variant || "Bản gốc"), tag: String(b.tag || ""), description: String(b.description || ""), input_cost_usd: Number(b.input_cost_usd || 0), output_cost_usd: Number(b.output_cost_usd || 0), cache_cost_usd: Number(b.cache_cost_usd || 0), context_window: String(b.context_window || "1M"), max_out: String(b.max_out || "64K"), provider: String(b.provider || ""), sort_order: Number(b.sort_order || 99), active: 1, price_version: 2 });
     await db.putModels(models);
     return RETURN_JSON({ ok: true, id });
   }

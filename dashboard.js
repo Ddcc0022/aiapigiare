@@ -604,7 +604,7 @@ async function loadSettings() {
   $("setDefaultModel").innerHTML = state.models.map((m) => `<option value="${esc(m.id)}">${esc(m.id)}</option>`).join("");
   if (state.user?.default_model) $("setDefaultModel").value = state.user.default_model;
   $("setTheme").value = localStorage.getItem("nw_theme") || "dark";
-  $("setMarkup").textContent = `x${state.markup || 2}`;
+  $("setMarkup").textContent = `x${state.markup || 2.5}`;
 }
 $("saveSettingsBtn").addEventListener("click", async () => {
   try {
