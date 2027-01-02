@@ -118,7 +118,36 @@
 
   // ---------------- CATALOG ----------------
   const cat = { models: [], flag: "", provider: "", q: "", loaded: false };
-  function renderCatalog() {
+    // Logo model dự phòng khi upstream không trả iconUrl (GLM, Qwen, ...)
+  const MODEL_LOGOS = {
+    'z-ai/glm-5.3-flash': '/logo-glm.svg',
+    'z-ai/glm-5.3-flash-jb': '/logo-glm.svg',
+    'qwen/qwen4-uncensored': '/logo-qwen.svg',
+  };
+  function modelLogo(m) {
+    const id = String(m && m.id || '').toLowerCase();
+    if (m && m.icon_url) return m.icon_url;
+    if (MODEL_LOGOS[id]) return MODEL_LOGOS[id];
+    if (id.includes('qwen')) return '/logo-qwen.svg';
+    if (id.includes('glm') || id.includes('z-ai')) return '/logo-glm.svg';
+    if (id.includes('deepseek')) return '/logo-deepseek.svg';
+    return null;
+  }
+  function logoHtml(m) {
+    const icon = modelLogo(m);
+    const fallback = esc(String((m && m.name) || '?').trim().slice(0, 2).toUpperCase());
+    if (icon) return '<img src="' + esc(icon) + '" alt="' + esc((m && (m.provider || m.name)) || '') + '" loading="lazy" data-fallback="' + fallback + '" />';
+    return fallback;
+  }
+  // CSP không cho inline handler: bắt lỗi ảnh ở capture phase rồi thay bằng chữ viết tắt
+  document.addEventListener('error', function (e) {
+    const el = e.target;
+    if (!el || el.tagName !== 'IMG' || !el.hasAttribute('data-fallback')) return;
+    const span = document.createElement('span');
+    span.textContent = el.getAttribute('data-fallback') || '?';
+    el.replaceWith(span);
+  }, true);
+function renderCatalog() {
     const grid = $("catGrid"); if (!grid) return;
     const q = cat.q.trim().toLowerCase();
     const list = cat.models.filter((m) => {
@@ -154,7 +183,7 @@
       if (m.tools) chips.push('<span class="ins-chip">Tools</span>');
       if (m.jailbreak) chips.push('<span class="ins-chip hot">JB</span>');
       if (Number(m.context_tokens || 0) >= 1000000) chips.push('<span class="ins-chip warm">1M ctx</span>');
-      const icon = m.icon_url ? '<img src="' + esc(m.icon_url) + '" alt="" loading="lazy" onerror="this.remove()" />' : esc((m.name || "?").slice(0, 2));
+      const icon = logoHtml(m);
       return '<div class="ins-card">'
         + '<div class="ins-card-top"><span class="ins-card-icon">' + icon + '</span><div style="min-width:0"><div class="ins-card-name">' + esc(m.name || m.id) + '</div><div class="ins-card-id">' + esc(m.id) + '</div></div></div>'
         + '<div class="ins-chips">' + chips.join("") + '</div>'

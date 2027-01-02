@@ -76,6 +76,29 @@
     } catch (e) { if (body) body.innerHTML = '<tr><td colspan="7" class="empty-cell">' + esc(e.message) + '</td></tr>'; }
     finally { ast.loading = false; }
   }
+  // Logo model cho catalog admin (fallback khi upstream không có iconUrl)
+  const MODEL_LOGOS = { 'z-ai/glm-5.3-flash': '/logo-glm.svg', 'z-ai/glm-5.3-flash-jb': '/logo-glm.svg', 'qwen/qwen4-uncensored': '/logo-qwen.svg' };
+  function modelLogo(m) {
+    const id = String(m && m.id || '').toLowerCase();
+    if (m && m.icon_url) return m.icon_url;
+    if (MODEL_LOGOS[id]) return MODEL_LOGOS[id];
+    if (id.includes('qwen')) return '/logo-qwen.svg';
+    if (id.includes('glm') || id.includes('z-ai')) return '/logo-glm.svg';
+    if (id.includes('deepseek')) return '/logo-deepseek.svg';
+    return null;
+  }
+  function logoHtml(m) {
+    const icon = modelLogo(m);
+    const fallback = esc(String((m && m.name) || '?').trim().slice(0, 2).toUpperCase());
+    if (icon) return '<img src="' + esc(icon) + '" alt="' + esc((m && (m.provider || m.name)) || '') + '" loading="lazy" data-fallback="' + fallback + '" />';
+    return fallback;
+  }
+  document.addEventListener('error', function (e) {
+    const el = e.target;
+    if (!el || el.tagName !== 'IMG' || !el.hasAttribute('data-fallback')) return;
+    const span = document.createElement('span'); span.textContent = el.getAttribute('data-fallback') || '?'; el.replaceWith(span);
+  }, true);
+
   const acat = { models: [], q: "", provider: "", loaded: false };
   function renderCat() {
     const grid = $("acatGrid"); if (!grid) return;
@@ -98,7 +121,7 @@
       if (m.reasoning) chips.push('<span class="ins-chip">Reasoning</span>');
       if (m.tools) chips.push('<span class="ins-chip">Tools</span>');
       if (m.jailbreak) chips.push('<span class="ins-chip hot">JB</span>');
-      return '<div class="ins-card"><div class="ins-card-top"><span class="ins-card-icon">' + esc((m.name || '?').slice(0, 2)) + '</span><div style="min-width:0"><div class="ins-card-name">' + esc(m.name || m.id) + '</div><div class="ins-card-id">' + esc(m.id) + '</div></div></div>'
+      return '<div class="ins-card"><div class="ins-card-top"><span class="ins-card-icon">' + logoHtml(m) + '</span><div style="min-width:0"><div class="ins-card-name">' + esc(m.name || m.id) + '</div><div class="ins-card-id">' + esc(m.id) + '</div></div></div>'
         + '<div class="ins-chips">' + chips.join("") + '</div>'
         + '<div class="ins-card-prices"><div class="ins-price"><div class="k">In gốc</div><div class="v">' + (m.is_free ? "0đ" : vnd(m.input_per_1m)) + '</div></div><div class="ins-price"><div class="k">Out gốc</div><div class="v">' + (m.is_free ? "0đ" : vnd(m.output_per_1m)) + '</div></div></div>'
         + '<div class="ins-card-foot"><span class="ins-pct">' + esc(m.provider || "") + ' · ctx ' + esc(m.context_label || "") + '</span></div></div>';
