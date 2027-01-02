@@ -88,8 +88,8 @@ function syncBalance(u) {
   $("balanceChip").textContent = fmtVnd(u.balance_vnd);
   $("kpiBalance").textContent = fmtVnd(u.balance_vnd);
   $("kpiBalanceUsd").textContent = `Quy đổi 1đ = 1đ · ví VNĐ`;
-  $("memoText").textContent = `NAP ${u.id}`;
-  $("memoText2").textContent = `NAP ${u.id}`;
+  $("memoText").textContent = `SEVQR NAP ${u.id}`;
+  $("memoText2").textContent = `SEVQR NAP ${u.id}`;
 }
 
 // ---------- Overview ----------
@@ -406,7 +406,7 @@ document.querySelectorAll("#amountPresets .seg").forEach((b) => b.addEventListen
   refreshQr();
 }));
 $("customAmount").addEventListener("change", () => { currentAmount = Math.max(20000, Number($("customAmount").value || 20000)); refreshQr(); });
-$("copyMemo").addEventListener("click", () => { navigator.clipboard.writeText(`NAP ${state.user.id}`).catch(() => {}); toast("Đã copy nội dung chuyển khoản"); });
+$("copyMemo").addEventListener("click", () => { navigator.clipboard.writeText(`SEVQR NAP ${state.user.id}`).catch(() => {}); toast("Đã copy nội dung chuyển khoản"); });
 function renderInvoices(rows) {
   const body = $("invoicesBody");
   if (!rows || !rows.length) { body.innerHTML = `<tr><td colspan="4" class="empty-cell">Chưa có giao dịch nạp tiền.</td></tr>`; return; }

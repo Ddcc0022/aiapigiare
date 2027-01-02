@@ -749,7 +749,7 @@ async function apiRoutes(req, env, db, url, path, method, C) {
   if (p === "/api/billing/invoices" && user) return RETURN_JSON({ invoices: (await db.getArr("txs")).filter((t) => t.user_id === user.id).sort((a, b) => b.id - a.id).slice(0, 50) });
   if (p === "/api/billing/qr" && user) {
     const amount = Math.max(20000, Number(url.searchParams.get("amount") || 20000));
-    const memo = `NAP ${user.id}`;
+    const memo = `SEVQR NAP ${user.id}`;
     return RETURN_JSON({ qr: `https://img.vietqr.io/image/${C.BANK_ID}-${C.BANK_ACCOUNT}-compact2.png?amount=${amount}&addInfo=${encodeURIComponent(memo)}&accountName=${encodeURIComponent(C.ACCOUNT_NAME)}`, memo, amount, bank: C.BANK_NAME, account: C.BANK_ACCOUNT, account_name: C.ACCOUNT_NAME });
   }
     if (p === "/api/billing/check" && user) {
