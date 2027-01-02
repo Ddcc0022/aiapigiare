@@ -103,7 +103,7 @@ async function loadProfit() {
     $("pfProfitSub").textContent = "hôm nay: " + fmtVnd(d.today.profit_vnd) + " · tháng: " + fmtVnd(d.month.profit_vnd);
     $("pfMargin").textContent = d.all.margin_pct + "%";
     $("pfMarginSub").textContent = "tổng cộng · tháng " + d.month.margin_pct + "%";
-    $("pfPricesInfo").textContent = d.meoai_prices_loaded ? ("bảng giá meoai: " + d.meoai_model_count + " model") : "không lấy được bảng giá meoai";
+    $("pfPricesInfo").textContent = d.upstream_prices_loaded ? ("bảng giá gốc: " + d.upstream_model_count + " model") : "không lấy được bảng giá gốc";
     renderProfitChart(d.days || []);
     const days = d.days || [];
     $("pfDaysBody").innerHTML = days.length ? days.map((x) => `<tr><td class="mono">${x.d}</td><td>${x.reqs}</td><td class="mono">${fmtVnd(x.revenue_vnd)}</td><td class="mono">${fmtVnd(x.cost_vnd)}</td><td class="mono" style="color:${x.profit_vnd >= 0 ? "#34d399" : "#f87171"}">${x.profit_vnd >= 0 ? "+" : ""}${fmtVnd(x.profit_vnd)}</td><td>${x.margin_pct}%</td></tr>`).join("") : `<tr><td colspan="6" class="empty-cell">Chưa có dữ liệu</td></tr>`;

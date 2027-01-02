@@ -1,5 +1,5 @@
 // ============================================================
-// insights.js — Xếp hạng · Trạng thái · Catalog Model (dữ liệu meoai.top qua gateway)
+// insights.js — Xếp hạng · Trạng thái · Catalog Model (dữ liệu realtime)
 // ============================================================
 (function () {
   const $ = (id) => document.getElementById(id);
@@ -31,7 +31,7 @@
     if (lb.loading) return; lb.loading = true;
     const body = $("lbBody"); if (body) body.innerHTML = '<tr><td colspan="6" class="empty-cell">Đang tải bảng xếp hạng…</td></tr>';
     try {
-      const d = await getJson("/api/meoai/leaderboard?period=" + encodeURIComponent(lb.period) + "&sort=" + encodeURIComponent(lb.sort));
+      const d = await getJson("/api/upstream/leaderboard?period=" + encodeURIComponent(lb.period) + "&sort=" + encodeURIComponent(lb.sort));
       const items = d.items || [];
       const s = d.summary || {};
       const top = items[0] || {};
@@ -43,7 +43,7 @@
       if ($("lbTokSplit")) $("lbTokSplit").textContent = "In " + fnum(s.inputTokens ?? 0) + " · Out " + fnum(s.outputTokens ?? 0);
       if ($("lbTtft")) $("lbTtft").textContent = ms(s.avgTtftP50Ms ?? s.ttftP50Ms ?? 0);
       if ($("lbSla")) $("lbSla").textContent = "SLA hệ thống " + (s.systemSuccessRatePct != null ? Number(s.systemSuccessRatePct).toFixed(2) + "%" : "—");
-      if ($("lbNote")) $("lbNote").textContent = "Dữ liệu realtime từ meoai.top · cập nhật " + (d.generatedAt ? ago(d.generatedAt) : "—") + " · làm mới mỗi 60 giây.";
+      if ($("lbNote")) $("lbNote").textContent = "Dữ liệu realtime · cập nhật " + (d.generatedAt ? ago(d.generatedAt) : "—") + " · làm mới mỗi 60 giây.";
       if (!items.length) { body.innerHTML = '<tr><td colspan="6" class="empty-cell">Không có dữ liệu xếp hạng.</td></tr>'; return; }
       body.innerHTML = items.map((it, i) => {
         const share = Math.max(0, Math.min(100, Number(it.requestsSharePct || 0)));
@@ -76,7 +76,7 @@
     if (st.loading) return; st.loading = true;
     const body = $("stBody"); if (body) body.innerHTML = '<tr><td colspan="8" class="empty-cell">Đang tải trạng thái…</td></tr>';
     try {
-      const d = await getJson("/api/meoai/status");
+      const d = await getJson("/api/upstream/status");
       const s = d.summary || {}; const items = d.data || [];
       const overall = $("stOverall");
       if (overall) { const ok = (d.overall_status || "") === "operational"; overall.textContent = ok ? "Tất cả model đang hoạt động bình thường" : "Một số model đang gặp sự cố"; overall.className = "ins-pill " + (ok ? "ok" : "warn"); overall.style.display = "inline-block"; }
@@ -171,7 +171,7 @@
   async function loadCatalog(force) {
     if (cat.loaded && !force) { renderCatalog(); return; }
     try {
-      const d = await getJson("/api/meoai/models");
+      const d = await getJson("/api/upstream/models");
       cat.models = d.models || [];
       cat.loaded = true;
       renderCatalog();

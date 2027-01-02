@@ -241,6 +241,7 @@ async function anthropicMessages(req, env, db, C, url) {
                   try {
                     const j = JSON.parse(pl);
                     // anthropic event: message_start has usage, content_block_delta text_delta, message_delta usage.output_tokens
+                    if (j.type === "message_start" && j.message) { j.message.model = model; }
                     if (j.type === "message_start" && j.message && j.message.usage) { const uu = j.message.usage; usage.prompt_tokens = Number(uu.input_tokens || 0); usage.cache_tokens = Number(uu.cache_read_input_tokens || 0); usage.completion_tokens = Number(uu.output_tokens || 0); }
                     if (j.type === "message_delta" && j.usage) { usage.completion_tokens = Number(j.usage.output_tokens || usage.completion_tokens || 0); }
                     if (j.type === "content_block_delta" && j.delta && typeof j.delta.text === "string") j.delta.text = tagFilter.push(j.delta.text).out;
@@ -268,6 +269,7 @@ async function anthropicMessages(req, env, db, C, url) {
   try { data = JSON.parse(text); } catch { return new Response(text, { status: up.status, headers: { "Content-Type": "application/json" } }); }
   if (up.ok && Array.isArray(data.content)) {
     for (const c of data.content) { if (c && typeof c.text === "string") c.text = stripMeoaiText(c.text); if (c && typeof c.thinking === "string") c.thinking = stripMeoaiText(c.thinking); }
+    try { data.model = model; } catch {}
     const uu = data.usage || {};
     await recordUsage(db, C, k.user_id, k.id, model, { prompt_tokens: Number(uu.input_tokens || 0), completion_tokens: Number(uu.output_tokens || 0), cache_tokens: Number(uu.cache_read_input_tokens || 0) }, up.status, Date.now() - t0);
   }
@@ -456,7 +458,7 @@ async function chatCompletions(req, env, db, C, url) {
     const promptText = body.messages.map((m) => (typeof m.content === "string" ? m.content : JSON.stringify(m.content))).join("\n");
     const last = [...body.messages].reverse().find((m) => m.role === "user");
     const q = String(last?.content || "").slice(0, 180);
-    const answer = `[DEMO · ${model}]\n\nBạn vừa hỏi: "${q}"\n\nPhản hồi mô phỏng trên Cloudflare Pages (KV). Đặt MEOAI_API_KEY + DEMO_MODE=0 để gọi upstream thật.`;
+    const answer = `[DEMO · ${model}]\n\nBạn vừa hỏi: "${q}"\n\nPhản hồi mô phỏng trên Cloudflare Pages (KV). Liên hệ quản trị để bật chế độ thật.`;
     const rough = (t) => Math.max(1, Math.ceil(String(t).length / 4));
     const usage = { prompt_tokens: rough(promptText) + 40, completion_tokens: rough(answer), prompt_tokens_details: { cached_tokens: Math.floor(rough(promptText) * 0.35) } };
     if (wantStream) {
@@ -515,6 +517,7 @@ async function chatCompletions(req, env, db, C, url) {
                 if (pl && pl !== "[DONE]") {
                   try {
                     const j = JSON.parse(pl);
+                    j.model = model;
                     if (j.usage) usage = j.usage;
                     // Lọc mọi trường nội dung qua filter có tail buffer (bắt nhãn bị cắt chunk)
                     if (Array.isArray(j.choices)) {
@@ -556,6 +559,7 @@ async function chatCompletions(req, env, db, C, url) {
   if (up.ok) await recordUsage(db, C, k.user_id, k.id, model, data.usage || { prompt_tokens: 0, completion_tokens: 0 }, up.status, Date.now() - t0);
   // Bóc mọi nhãn nhận diện upstream khỏi mọi trường nội dung trước khi trả khách
   scrubResponsePayload(data);
+  try { if (data && typeof data === "object") data.model = model; } catch {}
   return RETURN_JSON(data, up.status);
 }
 
@@ -584,7 +588,7 @@ async function createSession(db, env, C, userId, remember = true) {
 // API ROUTES
 // ============================================================
 async function apiRoutes(req, env, db, url, path, method, C) {
-  const p = path;
+  const p = path.startsWith("/api/upstream/") ? "/api/meoai/" + path.slice("/api/upstream/".length) : path;
   const safeJson = async () => (await req.json().catch(() => ({}))) || {};
 
   // ---- MEOAI PUBLIC INSIGHTS (proxy, public + cache 60s) ----
@@ -615,7 +619,7 @@ async function apiRoutes(req, env, db, url, path, method, C) {
     try {
       const r = await fetch("https://api.meoai.top/v1/models/status", { headers: { "accept": "application/json", "user-agent": "aiapigiare-gateway" } });
       if (!r.ok) return RETURN_JSON({ error: "Không lấy được dữ liệu trạng thái (upstream " + r.status + ")" }, 502);
-      const data = await r.json();
+      const data = scrubUpstreamBranding(await r.json());
       const resp = RETURN_JSON(data, 200, { "Cache-Control": "public, max-age=20, s-maxage=20" });
       try { await caches.default.put(new Request(url.origin + "/api/meoai/status"), resp.clone()); } catch {}
       return resp;
@@ -636,7 +640,7 @@ async function apiRoutes(req, env, db, url, path, method, C) {
         is_free: !!m.isFree, vision: !!m.vision, reasoning: !!m.reasoning, tools: !!m.tools, jailbreak: m.isJailbreak === true || /-jb$/.test(m.id),
         best_for: m.bestFor || [], description: m.description || "", icon_url: m.iconUrl || null, enabled: m.enabled !== false,
       }));
-      const resp = RETURN_JSON({ models: list, generated_at: new Date().toISOString(), currency: "VND" }, 200, { "Cache-Control": "public, max-age=60, s-maxage=60" });
+      const resp = RETURN_JSON(scrubUpstreamBranding({ models: list, generated_at: new Date().toISOString(), currency: "VND" }), 200, { "Cache-Control": "public, max-age=60, s-maxage=60" });
       try { await caches.default.put(new Request(url.origin + "/api/meoai/models"), resp.clone()); } catch {}
       return resp;
     } catch (e) { return RETURN_JSON({ error: "Không lấy được catalog model" }, 502); }
@@ -1113,13 +1117,13 @@ async function adminRoutes(req, env, db, url, p, method, user, C, safeJson) {
     for (let i = 29; i >= 0; i--) { const ds = new Date(Date.now() - i * 86400000).toISOString().slice(0, 10); days.push({ d: ds, ...agg(logs.filter((l) => String(l.created_at || "").slice(0, 10) === ds)) }); }
     const byModelMap = {};
     for (const l of logs) { const k = l.model || "?"; if (!byModelMap[k]) byModelMap[k] = []; byModelMap[k].push(l); }
-    const byModel = Object.entries(byModelMap).map(([m, arr]) => ({ model: m, ...agg(arr), meoai_price: meoPrices && meoPrices[m] ? { input: meoPrices[m].input_per_1m_vnd, output: meoPrices[m].output_per_1m_vnd, cache: meoPrices[m].cache_read_per_1m_vnd } : null })).sort((a, b) => b.revenue_vnd - a.revenue_vnd);
+    const byModel = Object.entries(byModelMap).map(([m, arr]) => ({ model: m, ...agg(arr), upstream_price: meoPrices && meoPrices[m] ? { input: meoPrices[m].input_per_1m_vnd, output: meoPrices[m].output_per_1m_vnd, cache: meoPrices[m].cache_read_per_1m_vnd } : null })).sort((a, b) => b.revenue_vnd - a.revenue_vnd);
     const byUserMap = {};
     for (const l of logs) { const k = l.user_id; if (!byUserMap[k]) byUserMap[k] = []; byUserMap[k].push(l); }
     const byUser = Object.entries(byUserMap).map(([uid, arr]) => ({ user_id: Number(uid), email: um[uid]?.email || "—", name: um[uid]?.name || "", ...agg(arr) })).sort((a, b) => b.revenue_vnd - a.revenue_vnd).slice(0, 15);
     const all = agg(logs);
     return RETURN_JSON({
-      meoai_prices_loaded: !!meoPrices, meoai_model_count: meoPrices ? Object.keys(meoPrices).length : 0,
+      upstream_prices_loaded: !!meoPrices, upstream_model_count: meoPrices ? Object.keys(meoPrices).length : 0,
       all, today: agg(logs.filter((l) => String(l.created_at || "").slice(0, 10) === todayStr)), month: agg(logs.filter((l) => String(l.created_at || "").slice(0, 7) === monthStr)),
       days: days.slice(-14), byModel, byUser,
     });

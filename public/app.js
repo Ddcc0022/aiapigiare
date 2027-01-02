@@ -435,7 +435,7 @@ if ("IntersectionObserver" in window) {
 
 
 // ============================================================
-// MODELS ĐỘNG — nạp 6 model thật từ /api/models (meoai.top)
+// MODELS ĐỘNG — nạp 6 model thật từ /api/models
 // ============================================================
 (async function bootstrapModels() {
   try {

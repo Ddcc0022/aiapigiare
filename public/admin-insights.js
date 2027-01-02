@@ -1,5 +1,5 @@
 // ============================================================
-// admin-insights.js — Admin: Xếp hạng · Trạng thái · Catalog (meoai.top)
+// admin-insights.js — Admin: Xếp hạng · Trạng thái · Catalog
 // ============================================================
 (function () {
   const $ = (id) => document.getElementById(id);
@@ -19,7 +19,7 @@
     if (alb.loading) return; alb.loading = true;
     const body = $("albBody"); if (body) body.innerHTML = '<tr><td colspan="6" class="empty-cell">Đang tải…</td></tr>';
     try {
-      const d = await getJson("/api/meoai/leaderboard?period=" + encodeURIComponent(alb.period) + "&sort=requests");
+      const d = await getJson("/api/upstream/leaderboard?period=" + encodeURIComponent(alb.period) + "&sort=requests");
       const items = d.items || []; const s = d.summary || {};
       if ($("albTotalReq")) $("albTotalReq").textContent = fnum(s.okRequests ?? s.totalRequests ?? 0);
       if ($("albReq1h")) $("albReq1h").textContent = fnum(s.requests1h ?? 0) + " req / 1h";
@@ -28,7 +28,7 @@
       if ($("albCache")) $("albCache").textContent = pct(s.avgCacheHitPct ?? 0);
       if ($("albTtft")) $("albTtft").textContent = ms(s.avgTtftP50Ms ?? 0);
       if ($("albSla")) $("albSla").textContent = "SLA " + (s.systemSuccessRatePct != null ? Number(s.systemSuccessRatePct).toFixed(2) + "%" : "—");
-      if ($("albNote")) $("albNote").textContent = "Nguồn meoai.top · " + (d.generatedAt || "");
+      if ($("albNote")) $("albNote").textContent = "Nguồn dữ liệu · " + (d.generatedAt || "");
       if (!items.length) { body.innerHTML = '<tr><td colspan="6" class="empty-cell">Không có dữ liệu.</td></tr>'; return; }
       body.innerHTML = items.map((it, i) => {
         const share = Math.max(0, Math.min(100, Number(it.requestsSharePct || 0)));
@@ -50,7 +50,7 @@
     if (ast.loading) return; ast.loading = true;
     const body = $("astBody"); if (body) body.innerHTML = '<tr><td colspan="7" class="empty-cell">Đang tải…</td></tr>';
     try {
-      const d = await getJson("/api/meoai/status");
+      const d = await getJson("/api/upstream/status");
       const s = d.summary || {}; const items = d.data || [];
       if ($("astSuccess")) $("astSuccess").textContent = s.success_rate_pct != null ? Number(s.success_rate_pct).toFixed(2) + "%" : "—";
       if ($("astSuccessSub")) $("astSuccessSub").textContent = "5xx: " + fnum(s.system_errors_5xx ?? 0) + " · 4xx: " + fnum(s.client_errors_4xx ?? 0);
@@ -85,7 +85,7 @@
       if (q && !((m.name || "") + " " + m.id + " " + (m.provider || "")).toLowerCase().includes(q)) return false;
       return true;
     });
-    if ($("acatNote")) $("acatNote").textContent = "Hiển thị " + list.length + " / " + acat.models.length + " model · giá gốc meoai (web bán 1.000đ ≈ 27M token)";
+    if ($("acatNote")) $("acatNote").textContent = "Hiển thị " + list.length + " / " + acat.models.length + " model · giá gốc upstream (web bán 1.000đ ≈ 27M token)";
     const sel = $("acatProvider");
     if (sel && sel.options.length <= 1) {
       [...new Set(acat.models.map((m) => m.provider).filter(Boolean))].sort().forEach((p) => { const src = acat.models.find((m) => m.provider === p) || {}; const o = document.createElement("option"); o.value = src.provider_slug || p; o.textContent = p; sel.appendChild(o); });
@@ -105,7 +105,7 @@
     }).join("");
   }
   async function loadCatalog() {
-    try { const d = await getJson("/api/meoai/models"); acat.models = d.models || []; acat.loaded = true; renderCat(); }
+    try { const d = await getJson("/api/upstream/models"); acat.models = d.models || []; acat.loaded = true; renderCat(); }
     catch (e) { const g = $("acatGrid"); if (g) g.innerHTML = '<div class="ins-empty">' + esc(e.message) + '</div>'; }
   }
   function bind() {

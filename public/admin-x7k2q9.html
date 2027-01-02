@@ -86,14 +86,14 @@
       <section class="adm-view" id="adm-profit">
         <div class="adm-kpis">
           <div class="adm-kpi"><div class="lbl">Doanh thu (thu khách)</div><div class="val" id="pfRev">₫0</div><div class="sub" id="pfRevSub">tổng cộng</div></div>
-          <div class="adm-kpi"><div class="lbl">Chi phí meoai (gốc)</div><div class="val" id="pfCost">₫0</div><div class="sub" id="pfCostSub">ước tính theo token thực</div></div>
+          <div class="adm-kpi"><div class="lbl">Chi phí upstream (gốc)</div><div class="val" id="pfCost">₫0</div><div class="sub" id="pfCostSub">ước tính theo token thực</div></div>
           <div class="adm-kpi"><div class="lbl">Lợi nhuận</div><div class="val" id="pfProfit" style="color:#34d399">₫0</div><div class="sub" id="pfProfitSub">chênh lệch thu - chi</div></div>
           <div class="adm-kpi"><div class="lbl">Biên lợi nhuận</div><div class="val" id="pfMargin">0%</div><div class="sub" id="pfMarginSub">margin / doanh thu</div></div>
         </div>
         <div class="adm-panel">
-          <div class="adm-panel-head"><h3>Theo ngày (14 ngày gần nhất)</h3><span class="mono muted" style="font-size:11.5px" id="pfPricesInfo">đang tải bảng giá meoai…</span></div>
+          <div class="adm-panel-head"><h3>Theo ngày (14 ngày gần nhất)</h3><span class="mono muted" style="font-size:11.5px" id="pfPricesInfo">đang tải bảng giá upstream…</span></div>
           <div class="chart-wrap"><svg id="pfChart" viewBox="0 0 700 200" preserveAspectRatio="none"></svg></div>
-          <div class="table-scroll" style="margin-top:12px"><table class="data-table"><thead><tr><th>Ngày</th><th>Request</th><th>Doanh thu</th><th>Chi phí meoai</th><th>Lợi nhuận</th><th>Margin</th></tr></thead><tbody id="pfDaysBody"></tbody></table></div>
+          <div class="table-scroll" style="margin-top:12px"><table class="data-table"><thead><tr><th>Ngày</th><th>Request</th><th>Doanh thu</th><th>Chi phí upstream</th><th>Lợi nhuận</th><th>Margin</th></tr></thead><tbody id="pfDaysBody"></tbody></table></div>
         </div>
         <div class="adm-grid-2">
           <div class="adm-panel">
@@ -206,7 +206,7 @@
       <section class="adm-view" id="adm-leaderboard">
         <div class="adm-panel">
           <div class="adm-panel-head">
-            <h3>Xếp hạng Model AI realtime (meoai.top)</h3>
+            <h3>Xếp hạng Model AI realtime</h3>
             <div class="adm-toolbar">
               <div class="ins-seg" id="albPeriod">
                 <button class="active" data-period="24h">24 giờ</button>
@@ -256,7 +256,7 @@
       <section class="adm-view" id="adm-catalog">
         <div class="adm-panel">
           <div class="adm-panel-head">
-            <h3>Danh mục Model trên meoai.top (giá gốc)</h3>
+            <h3>Danh mục Model (giá gốc)</h3>
             <div class="adm-toolbar">
               <input class="input" id="acatSearch" placeholder="Tìm model…" />
               <select class="input" id="acatProvider"><option value="">Tất cả nhà cung cấp</option></select>
@@ -271,9 +271,9 @@
   </div>
 
   <div class="toast-stack" id="toastStack"></div>
-  <script src="insights.js?v=8"></script>
-  <script src="admin-insights.js?v=8"></script>
-  <script src="admin.js?v=10"></script>
+  <script src="insights.js?v=9"></script>
+  <script src="admin-insights.js?v=9"></script>
+  <script src="admin.js?v=11"></script>
 </body>
 </html>
 

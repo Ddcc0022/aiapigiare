@@ -133,7 +133,7 @@
 
       <!-- VIEW: KEYS -->
       <section class="view" id="view-keys">
-        <!-- Form tạo key (giống meoai) -->
+        <!-- Form tạo key -->
         <!-- Danh sách key -->
         <div class="panel" style="margin-top:14px">
           <div class="panel-head">
@@ -359,7 +359,7 @@
               <tbody id="lbBody"><tr><td colspan="6" class="empty-cell">Đang tải bảng xếp hạng…</td></tr></tbody>
             </table>
           </div>
-          <p class="ins-note" id="lbNote">Dữ liệu realtime lấy từ meoai.top (mới nhất mỗi 60 giây).</p>
+          <p class="ins-note" id="lbNote">Dữ liệu realtime mới nhất mỗi 60 giây.</p>
         </div>
       </section>
 
@@ -392,7 +392,7 @@
         <div class="panel" style="margin-bottom:14px">
           <div class="panel-head">
             <h3>Danh mục Model AI</h3>
-            <span class="mono muted" style="font-size:11px">Giá gốc meoai (USD·VND) — web bán theo giá v3 (1.000đ ≈ 27M token bình quân), xem tab Model &amp; Bảng giá</span>
+            <span class="mono muted" style="font-size:11px">Giá gốc (USD·VND) — web bán theo giá v3 (1.000đ ≈ 27M token bình quân), xem tab Model &amp; Bảng giá</span>
           </div>
           <div class="ins-toolbar">
             <input class="input" id="catSearch" placeholder="Tìm model, provider…" />
@@ -410,7 +410,7 @@
           </div>
           <div class="ins-kpis" id="catKpis">
             <div class="ins-kpi"><div class="lbl">Model</div><div class="val" id="catCount">—</div><div class="sub" id="catCountSub">—</div></div>
-            <div class="ins-kpi"><div class="lbl">Nhà cung cấp</div><div class="val" id="catProviders">—</div><div class="sub">đang cung cấp trên meoai</div></div>
+            <div class="ins-kpi"><div class="lbl">Nhà cung cấp</div><div class="val" id="catProviders">—</div><div class="sub">đang cung cấp trên upstream</div></div>
             <div class="ins-kpi"><div class="lbl">Ngữ cảnh lớn nhất</div><div class="val" id="catCtxMax">—</div><div class="sub">token tối đa</div></div>
             <div class="ins-kpi"><div class="lbl">Giá gốc thấp nhất / 1M</div><div class="val" id="catMinPrice">—</div><div class="sub">input · chưa nhân hệ số lời</div></div>
           </div>
@@ -478,8 +478,8 @@
   </div>
 
   <div class="toast-stack" id="toastStack"></div>
-  <script src="insights.js?v=8"></script>
-  <script src="dashboard.js?v=10"></script>
+  <script src="insights.js?v=9"></script>
+  <script src="dashboard.js?v=11"></script>
 </body>
 </html>
 

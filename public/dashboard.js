@@ -13,7 +13,7 @@ const VIEW_META = {
   docs: { title: "Tài liệu API", sub: "Hướng dẫn tích hợp chuẩn OpenAI SDK trỏ về gateway." },
   leaderboard: { title: "Xếp hạng Model AI", sub: "Realtime: lượt gọi, thị phần, token, TTFT p50/p90, SLA của từng model." },
   status: { title: "Trạng thái Model", sub: "Tỷ lệ thành công, TTFT và uptime 15 phút gần nhất của các model." },
-  catalog: { title: "Danh mục Model", sub: "Toàn bộ model trên meoai.top: giá gốc, ngữ cảnh, khả năng (vision, tools, reasoning)." },
+  catalog: { title: "Danh mục Model", sub: "Toàn bộ model: giá gốc, ngữ cảnh, khả năng (vision, tools, reasoning)." },
 };
 const state = { user: null, overview: null, models: [], chats: [], activeChatId: null, activeChatMessages: [], logPage: 1, logLimit: 20, logModel: "" };
 const $ = (id) => document.getElementById(id);
