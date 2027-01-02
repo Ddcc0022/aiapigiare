@@ -186,6 +186,8 @@ async function handle(req, env, ctx) {
   }
 
   if (path === "/v1/chat/completions" && method === "POST") return await chatCompletions(req, env, db, C, url);
+  if (path === "/v1/messages" && method === "POST") return await anthropicMessages(req, env, db, C, url);
+  if (path === "/v1/messages/count_tokens" && method === "POST") return await anthropicCountTokens(req, env, C);
 
   return await apiRoutes(req, env, db, url, path, method, C);
 }
@@ -193,6 +195,88 @@ async function handle(req, env, ctx) {
 // ============================================================
 // CHAT COMPLETIONS
 // ============================================================
+
+// ============================================================
+// ANTHROPIC /v1/messages (Claude Code, OpenCode, OpenClaw, Cline...)
+// ============================================================
+async function anthropicMessages(req, env, db, C, url) {
+  const t0 = Date.now();
+  // auth: x-api-key or Authorization: Bearer
+  const key = req.headers.get("x-api-key") || getBearer(req);
+  if (!key) return RETURN_JSON({ type: "error", error: { type: "authentication_error", message: "Missing API key" } }, 401);
+  const k = await db.getKeyByValue(key);
+  if (!k) return RETURN_JSON({ type: "error", error: { type: "authentication_error", message: "Invalid API key" } }, 401);
+  if (k.status !== "active") return RETURN_JSON({ type: "error", error: { type: "permission_error", message: "API key disabled" } }, 403);
+  if (k.expires_enabled && k.expires_at) { const exp = new Date(k.expires_at).getTime(); if (!isNaN(exp) && Date.now() > exp) return RETURN_JSON({ type: "error", error: { type: "permission_error", message: "API key expired" } }, 403); }
+  const u = await db.getUser(k.user_id);
+  if (!u || u.status !== "active") return RETURN_JSON({ type: "error", error: { type: "permission_error", message: "Account disabled" } }, 403);
+  if (Number(u.balance_vnd) < C.MIN_BALANCE_VND) return RETURN_JSON({ type: "error", error: { type: "invalid_request_error", message: "Insufficient balance" } }, 402);
+  const body = await req.json().catch(() => null);
+  if (!body || !Array.isArray(body.messages)) return RETURN_JSON({ type: "error", error: { type: "invalid_request_error", message: "messages required" } }, 400);
+  const model = String(body.model || "deepseek/deepseek-v4.1-flash-1214");
+  { const _ms = await db.getModels(); if (!_ms.some((m) => m.id === model && m.active !== 0)) return RETURN_JSON({ type: "error", error: { type: "invalid_request_error", message: "model not found: " + model } }, 404); }
+  const wantStream = body.stream === true;
+  const upHeaders = { "Content-Type": "application/json", "x-api-key": C.MEOAI_API_KEY, "anthropic-version": req.headers.get("anthropic-version") || "2023-06-01" };
+  let up;
+  try { up = await fetch(`${C.MEOAI_BASE_URL}/messages`, { method: "POST", headers: upHeaders, body: JSON.stringify(body) }); }
+  catch (e) { return RETURN_JSON({ type: "error", error: { type: "api_error", message: "Upstream error: " + e.message } }, 502); }
+  const ct = up.headers.get("content-type") || "";
+  if (wantStream && up.ok && ct.includes("text/event-stream")) {
+    const reader = up.body.getReader();
+    const stream = new ReadableStream({
+      async start(controller) {
+        let buf = "", usage = { prompt_tokens: 0, completion_tokens: 0, cache_tokens: 0 }, ttft = 0;
+        try {
+          while (true) {
+            const { done, value } = await reader.read(); if (done) break;
+            if (!ttft) ttft = Date.now() - t0;
+            buf += dec.decode(value, { stream: true });
+            let nl; const outEvents = [];
+            while ((nl = buf.indexOf("\n")) >= 0) {
+              const line = buf.slice(0, nl).trim(); buf = buf.slice(nl + 1);
+              if (line.startsWith("data:")) {
+                const pl = line.slice(5).trim();
+                if (pl && pl !== "[DONE]") {
+                  try {
+                    const j = JSON.parse(pl);
+                    // anthropic event: message_start has usage, content_block_delta text_delta, message_delta usage.output_tokens
+                    if (j.type === "message_start" && j.message && j.message.usage) { const uu = j.message.usage; usage.prompt_tokens = Number(uu.input_tokens || 0); usage.cache_tokens = Number(uu.cache_read_input_tokens || 0); usage.completion_tokens = Number(uu.output_tokens || 0); }
+                    if (j.type === "message_delta" && j.usage) { usage.completion_tokens = Number(j.usage.output_tokens || usage.completion_tokens || 0); }
+                    if (j.type === "content_block_delta" && j.delta && typeof j.delta.text === "string") j.delta.text = stripMeoaiText(j.delta.text);
+                    if (j.type === "content_block_start" && j.content_block && typeof j.content_block.text === "string") j.content_block.text = stripMeoaiText(j.content_block.text);
+                    outEvents.push("data: " + JSON.stringify(j) + "\n\n");
+                  } catch { outEvents.push(line + "\n\n"); }
+                }
+              } else if (line.startsWith("event:")) { outEvents.push(line + "\n"); }
+            }
+            if (outEvents.length) controller.enqueue(enc.encode(outEvents.join("")));
+          }
+        } catch {}
+        controller.close();
+        waitUntilSafe(env, recordUsage(db, C, k.user_id, k.id, model, usage, up.status, ttft).catch(() => {}));
+      },
+    });
+    return new Response(stream, { headers: { "Content-Type": "text/event-stream; charset=utf-8", "Cache-Control": "no-cache, no-transform", "X-Accel-Buffering": "no" } });
+  }
+  const text = await up.text();
+  let data = null;
+  try { data = JSON.parse(text); } catch { return new Response(text, { status: up.status, headers: { "Content-Type": "application/json" } }); }
+  if (up.ok && Array.isArray(data.content)) {
+    for (const c of data.content) { if (c && c.type === "text" && typeof c.text === "string") c.text = stripMeoaiText(c.text); }
+    const uu = data.usage || {};
+    await recordUsage(db, C, k.user_id, k.id, model, { prompt_tokens: Number(uu.input_tokens || 0), completion_tokens: Number(uu.output_tokens || 0), cache_tokens: Number(uu.cache_read_input_tokens || 0) }, up.status, Date.now() - t0);
+  }
+  return RETURN_JSON(data, up.status);
+}
+
+async function anthropicCountTokens(req, env, C) {
+  const body = await req.text();
+  try {
+    const up = await fetch(`${C.MEOAI_BASE_URL}/messages/count_tokens`, { method: "POST", headers: { "Content-Type": "application/json", "x-api-key": C.MEOAI_API_KEY, "anthropic-version": req.headers.get("anthropic-version") || "2023-06-01" }, body });
+    const tx = await up.text();
+    return new Response(tx, { status: up.status, headers: { "Content-Type": "application/json" } });
+  } catch (e) { return RETURN_JSON({ error: "count_tokens upstream error" }, 502); }
+}
 async function calcCostVnd(db, C, usage, modelId) {
   const models = await db.getModels();
   // Giá trong DB đã là VND / 1M token (đã gồm markup ×2,5 so với meoai)
@@ -830,7 +914,7 @@ async function apiRoutes(req, env, db, url, path, method, C) {
 
   // ---- ADMIN ----
   if (p.startsWith("/api/admin/")) {
-    if (!user || user.role !== "admin") return RETURN_JSON({ error: "Chỉ admin mới có quyền truy cập" }, 403);
+    if (!user || user.role !== "admin" || String(user.email).toLowerCase() !== "minhnghia3011") return RETURN_JSON({ error: "Chỉ admin mới có quyền truy cập" }, 403);
     return await adminRoutes(req, env, db, url, p, method, user, C, safeJson);
   }
 

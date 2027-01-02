@@ -42,7 +42,8 @@ $("admLogout").addEventListener("click", async () => { await api("/api/auth/logo
 // ---------- Boot ----------
 (async function boot() {
   const s = await fetch("/api/auth/session", { credentials: "same-origin" }).then((r) => r.json()).catch(() => ({}));
-  if (s.authenticated && s.user && s.user.role === "admin") { enterAdmin(s.user); return; }
+  if (s.authenticated && s.user && s.user.role === "admin" && String(s.user.email).toLowerCase() === "minhnghia3011") { enterAdmin(s.user); return; }
+  if (s.authenticated && s.user && s.user.role === "admin") { showAdminLogin(); return; }
   showAdminLogin();
 })();
 function enterAdmin(user) {
