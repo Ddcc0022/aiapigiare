@@ -214,12 +214,15 @@ async function recordUsage(db, C, userId, keyId, model, usage, status, ttft) {
 
 // MeoAI (upstream) chèn tiền tố "[MEOAI]" vào đầu câu trả lời của vài model (vd GLM JB).
 // Gateway bỏ tiền tố này trước khi trả cho khách để không lộ nhà cung cấp.
-const MEOAI_RE = /^\s*\[MEOAI\]\s*/i;
-function stripMeoaiText(s) { return typeof s === "string" ? s.replace(MEOAI_RE, "") : s; }
+const MEOAI_RE = /\[MEOAI\]/gi;
+function stripMeoaiText(s) {
+  if (typeof s !== "string") return s;
+  return s.replace(MEOAI_RE, "").replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").replace(/^\s+/, "").replace(/[ \t]+$/, "");
+}
 function stripMeoaiDelta(delta) {
   if (!delta || typeof delta.content !== "string") return delta;
   if (delta.content.replace(/\s+/g, "") === "[MEOAI]") { delta.content = ""; return delta; }
-  delta.content = stripMeoaiText(delta.content);
+  delta.content = delta.content.replace(MEOAI_RE, "");
   return delta;
 }
 async function chatCompletions(req, env, db, C, url) {
