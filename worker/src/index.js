@@ -285,16 +285,17 @@ async function anthropicCountTokens(req, env, C) {
     return new Response(tx, { status: up.status, headers: { "Content-Type": "application/json" } });
   } catch (e) { return RETURN_JSON({ error: "count_tokens upstream error" }, 502); }
 }
-// Giá cố định toàn hệ thống: 1.000đ = 27.000.000 token (mọi model, input+output+cache gộp, không sàn, không biến động)
-const TOKENS_PER_VND = 27000; // 27.000.000 token / 1.000đ = 27.000 token/đ
-const vndToTokens = (v) => Math.max(0, Math.round(Number(v || 0) * TOKENS_PER_VND));
-const tokensToVnd = (t) => +(Number(t || 0) / TOKENS_PER_VND).toFixed(4);
+// Giá cố định: mọi model 1.000đ = 27.000.000 token; riêng qwen/qwen4-uncensored 1.000đ = 14.500.000 token
+const TOKENS_PER_VND = 27000;
+const TOKENS_PER_VND_QWEN = 1450;
+function tokensPerVndFor(modelId) { return String(modelId || "").toLowerCase().includes("qwen") ? TOKENS_PER_VND_QWEN : TOKENS_PER_VND; }
 async function calcCostVnd(db, C, usage, modelId) {
   const input = Math.max(0, Number(usage.prompt_tokens || 0));
   const output = Math.max(0, Number(usage.completion_tokens || 0));
   const cached = Math.max(0, Number(usage.prompt_tokens_details?.cached_tokens ?? usage.prompt_cache_hit_tokens ?? 0));
   const total = input + output;
-  const costVnd = tokensToVnd(total);
+  const rate = tokensPerVndFor(modelId);
+  const costVnd = +(total / rate).toFixed(4);
   return { costVnd, costUsd: 0, input, output, cached, total };
 }
 
@@ -804,16 +805,16 @@ async function apiRoutes(req, env, db, url, path, method, C) {
     const models = (await db.getModels()).filter((m) => m.active !== 0).sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0));
     const list = models.map((m) => ({
       id: m.id, object: "model", name: m.name || m.id,
-      // GIÁ CỐ ĐỒNG NHẤT: 1.000đ = 27.000.000 token → 37.037 đ / 1M token cho mọi model & mọi loại token
-      input_per_1m: 37.04,
-      output_per_1m: 37.04,
-      cache_per_1m: 37.04,
+      // GIÁ CỐ ĐỊNH: mọi model 1.000đ = 27M token (37,04đ/1M); riêng qwen 1.000đ = 1,45M token (689,66đ/1M)
+      input_per_1m: /qwen/i.test(m.id) ? 689.66 : 37.04,
+      output_per_1m: /qwen/i.test(m.id) ? 689.66 : 37.04,
+      cache_per_1m: /qwen/i.test(m.id) ? 689.66 : 37.04,
       currency: "VND",
-      rate_tokens_per_vnd: 27000,
-      rate_vnd_per_1m: 37.04,
+      rate_tokens_per_vnd: /qwen/i.test(m.id) ? 1450 : 27000,
+      rate_vnd_per_1m: /qwen/i.test(m.id) ? 689.66 : 37.04,
       context_window: m.context_window || "1M", max_out: m.max_out || "64K", variant: m.variant || "Bản gốc", tag: m.tag || "",
       description: m.description || "", provider: m.provider || "",
-      coding_avg_per_1m: 37.04,
+      coding_avg_per_1m: /qwen/i.test(m.id) ? 689.66 : 37.04,
     }));
     const resp = RETURN_JSON({ models: list, currency: "VND", markup: C.MARKUP, usd_rate: C.USD_RATE, rate_tokens_per_vnd: 27000, rate_label: "1.000đ = 27.000.000 token" }, 200, { "Cache-Control": "public, max-age=60, s-maxage=60" });
     try { await caches.default.put(new Request(url.origin + "/api/models"), resp.clone()); } catch {}

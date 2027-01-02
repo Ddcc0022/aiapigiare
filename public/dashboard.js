@@ -651,11 +651,12 @@ function renderModelsCatalog() {
 }
 function updateCalc() {
   const cs = $("calcModel"); if (!cs || !state.models.length) return;
-  const m = state.models.find((x) => x.id === cs.value) || state.models[0];
   const inTok = Number($("calcIn").value || 0), outTok = Number($("calcOut").value || 0);
-  const usd = (inTok / 1e6) * m.input_per_1m + (outTok / 1e6) * m.output_per_1m; // VND thang
-  const vnd = usd;
-  $("calcResult").textContent = `≈ ${Math.max(0.01, usd).toLocaleString("vi-VN",{maximumFractionDigits:4})}đ · Input ${m.input_per_1m}đ/1M · Output ${m.output_per_1m}đ/1M`;
+  const totalTok = inTok + outTok;
+  const isQwen = /qwen/i.test(cs.value || "");
+  const rate = isQwen ? 1450 : 27000;
+  const vnd = totalTok / rate;
+  $("calcResult").textContent = `${totalTok.toLocaleString("vi-VN")} token ≈ ${vnd.toLocaleString("vi-VN",{maximumFractionDigits:4})}đ (${isQwen ? "Qwen · 1.000đ = 1.450.000 token" : "1.000đ = 27.000.000 token"})`;
 }
 async function loadModelsView() {
   if (!state.models.length) await loadModels();
