@@ -1,0 +1,12 @@
+/.env 404
+/.env.* 404
+/*.sqlite 404
+/wrangler* 404
+/worker/* 404
+/functions/* 404
+/server.js 404
+/db.js 404
+/package.json 404
+/package-lock.json 404
+/_*.json 404
+/.assetsignore 404
