@@ -9,6 +9,7 @@ const enc = new TextEncoder();
 const dec = new TextDecoder();
 const LOGIN_RE = /^(?:[^\s@]+@[^\s@]+\.[^\s@]+|[a-zA-Z0-9_.\-]{3,32})$/;
 const isLoginId = (s) => LOGIN_RE.test(String(s || "").trim());
+function waitUntilSafe(env, p) { try { if (env && env.ctx && typeof env.ctx.waitUntil === "function") return env.ctx.waitUntil(p); } catch {} Promise.resolve(p).catch(() => {}); }
 const RETURN_JSON = (data, status = 200, extra = {}) => new Response(JSON.stringify(data), { status, headers: { "Content-Type": "application/json; charset=utf-8", ...extra } });
 
 function getCookie(req, name) {
@@ -283,7 +284,7 @@ async function chatCompletions(req, env, db, C, url) {
               send({ id, object: "chat.completion.chunk", created: Math.floor(Date.now() / 1000), model, choices: [{ index: 0, delta: {}, finish_reason: "stop" }], usage });
               controller.enqueue(enc2.encode("data: [DONE]\n\n"));
               controller.close();
-              env.ctx.waitUntil(recordUsage(db, C, k.user_id, k.id, model, usage, 200, 140).catch(() => {}));
+              waitUntilSafe(env, recordUsage(db, C, k.user_id, k.id, model, usage, 200, 140).catch(() => {}));
               return;
             }
             send({ id, object: "chat.completion.chunk", created: Math.floor(Date.now() / 1000), model, choices: [{ index: 0, delta: { content: chunks[i++] }, finish_reason: null }] });
@@ -335,7 +336,7 @@ async function chatCompletions(req, env, db, C, url) {
           }
         } catch {}
         controller.close();
-        env.ctx.waitUntil(recordUsage(db, C, k.user_id, k.id, model, usage || { prompt_tokens: 0, completion_tokens: 0 }, up.status, ttft).catch(() => {}));
+        waitUntilSafe(env, recordUsage(db, C, k.user_id, k.id, model, usage || { prompt_tokens: 0, completion_tokens: 0 }, up.status, ttft).catch(() => {}));
       },
     });
     return new Response(stream, { headers: { "Content-Type": "text/event-stream; charset=utf-8", "Cache-Control": "no-cache, no-transform", "X-Accel-Buffering": "no" } });
@@ -1023,7 +1024,7 @@ async function adminRoutes(req, env, db, url, p, method, user, C, safeJson) {
 // ---------- export ----------
 export default {
   async fetch(request, env, ctx) {
-    try { return await handle(request, env, ctx); }
+    try { if (ctx && !env.ctx) env.ctx = ctx; return await handle(request, env, ctx); }
     catch (e) { return RETURN_JSON({ error: "Server error: " + (e.message || e) }, 500); }
   },
 };
