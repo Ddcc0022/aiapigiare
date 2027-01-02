@@ -100,7 +100,7 @@ function fmtTokensShort(n) {
   if (n >= 1e3) return (n / 1e3).toFixed(1) + "K";
   return String(Math.round(n));
 }
-const TOKENS_PER_VND = 22222;
+const TOKENS_PER_VND = 1000000 / 42;
 function syncBalance(u) {
   if (!u) return;
   state.user = { ...(state.user || {}), ...u };
@@ -108,7 +108,7 @@ function syncBalance(u) {
   $("balanceChip").textContent = fmtVnd(u.balance_vnd) + " · " + fmtTokensShort(tok) + " tok";
   $("kpiBalance").textContent = fmtVnd(u.balance_vnd);
   if ($("kpiBalanceTok")) $("kpiBalanceTok").textContent = fmtNum(tok) + " token khả dụng";
-  $("kpiBalanceUsd").textContent = `45đ / 1M token · 1.000đ = 22,2M token`;
+  $("kpiBalanceUsd").textContent = `42đ / 1M token · 1.000đ = 23,8M token (Qwen4: 650đ / 1M token)`;
   if ($("memoText")) $("memoText").textContent = `SEVQR NAP ${u.id}`;
   if ($("memoText2")) $("memoText2").textContent = `SEVQR NAP ${u.id}`;
 }
@@ -171,6 +171,19 @@ function renderChart(d, period) {
     bars += `<text x="${bx + w / 2}" y="${H - 6}" text-anchor="middle" fill="#7c8798" font-size="9">${x.label}</text>`;
   });
   svg.innerHTML = `<defs><linearGradient id="g1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffb020"/><stop offset="1" stop-color="#ff8a00" stop-opacity=".35"/></linearGradient></defs>${bars}`;
+}
+function renderBreakdown(byModel) {
+  const box = $("modelBreakdown"); if (!box) return;
+  const rows = Array.isArray(byModel) ? byModel : [];
+  if (!rows.length) { box.innerHTML = '<span class="muted">Chưa có dữ liệu</span>'; return; }
+  const total = rows.reduce((s, r) => s + Number(r.cost || 0), 0) || 1;
+  box.innerHTML = rows.map((r) => {
+    const pct = Math.max(0, Math.min(100, (Number(r.cost || 0) / total) * 100));
+    return `<div class="model-bd-row" style="margin-bottom:8px">` +
+      `<div style="display:flex;justify-content:space-between;gap:8px;font-size:12.5px"><span class="mono" style="overflow-wrap:anywhere">${esc(r.model || '?')}</span><span class="mono">${fmtNum(r.reqs)} req · ${fmtVnd(r.cost)}</span></div>` +
+      `<div style="height:6px;border-radius:999px;background:rgba(255,255,255,.08);margin-top:4px;overflow:hidden"><div style="height:100%;width:${pct.toFixed(1)}%;background:linear-gradient(90deg,#ffb020,#ff8a00);border-radius:999px"></div></div>` +
+    `</div>`;
+  }).join("");
 }
 function renderByKey(byKey) {
   const body = $("byKeyBody"); if (!body) return;
@@ -426,7 +439,7 @@ async function refreshQr() {
   try {
     const r = await api(`/api/billing/qr?amount=${amt}`);
     if ($("qrImg")) $("qrImg").src = r.qr;
-    if ($("tpAmount")) $("tpAmount").textContent = Number(r.amount).toLocaleString("vi-VN") + "đ = " + Math.round(Number(r.amount) * 27000).toLocaleString("vi-VN") + " token";
+    if ($("tpAmount")) $("tpAmount").textContent = Number(r.amount).toLocaleString("vi-VN") + "đ = " + Math.round(Number(r.amount) * TOKENS_PER_VND).toLocaleString("vi-VN") + " token";
     if ($("tpBank")) $("tpBank").textContent = r.bank || (topupInfo && topupInfo.bank_name) || "";
     if ($("tpAcc")) $("tpAcc").textContent = r.account || (topupInfo && topupInfo.bank_account) || "";
     if ($("tpName")) $("tpName").textContent = r.account_name || (topupInfo && topupInfo.account_name) || "";
@@ -703,7 +716,7 @@ async function loadSettings() {
   $("setDefaultModel").innerHTML = state.models.map((m) => `<option value="${esc(m.id)}">${esc(m.id)}</option>`).join("");
   if (state.user?.default_model) $("setDefaultModel").value = state.user.default_model;
   $("setTheme").value = localStorage.getItem("nw_theme") || "dark";
-  $("setMarkup").textContent = state.markup ? `×${state.markup} gốc` : "1.000đ ≈ 27M token";
+  $("setMarkup").textContent = state.markup ? `42đ / 1M token · 1.000đ = 23,8M token (Qwen4: 650đ / 1M token)` : "1.000đ ≈ 23,8M token";
 }
 $("saveSettingsBtn").addEventListener("click", async () => {
   try {

@@ -159,7 +159,7 @@
           <div class="spec-card"><span class="spec-key">Độ dài đầu ra tối đa</span><strong class="spec-val mono">64.000 tokens (64K)</strong><span class="spec-note">Phù hợp agent dài phiên và refactor đa file</span></div>
           <div class="spec-card"><span class="spec-key">Đa phương thức</span><strong class="spec-val">Text + Vision (ảnh → chữ)</strong><span class="spec-note">Nhận ảnh chụp UI, biểu đồ, tài liệu scan</span></div>
           <div class="spec-card"><span class="spec-key">Tool Calling</span><strong class="spec-val">Reasoning · Tools · Vision</strong><span class="spec-note">Gọi công cụ song song (Parallel Tool Calling)</span></div>
-          <div class="spec-card"><span class="spec-key">Giá bán / 1M token</span><strong class="spec-val mono">Mọi model: 45đ / 1M token</strong><span class="spec-note">1.000đ = 22,2M token</span></div>
+          <div class="spec-card"><span class="spec-key">Giá bán / 1M token</span><strong class="spec-val mono">Mọi model: 42đ / 1M token (Qwen4: 650đ)</strong><span class="spec-note">1.000đ = 23,8M token</span></div>
           <div class="spec-card"><span class="spec-key">Chuẩn API</span><strong class="spec-val">OpenAI API v1 · Streaming SSE</strong><span class="spec-note">Tương thích Cursor / Claude Code / Cherry Studio</span></div>
         </div>
 
@@ -290,7 +290,7 @@
       <div class="wrap">
         <div class="sec-head" data-reveal>
           <h2>Bảng giá tính theo token</h2>
-          <p>Không có phí thuê bao cố định. Bạn nạp trước bao nhiêu thì dùng bấy nhiêu, số dư không hết hạn. Giá đã là VNĐ, tính theo token thực dùng — mọi model 45đ / 1M token (1.000đ = 22,2M token) (bình quân coding).</p><p class="mono" style="font-size:12.5px;color:var(--muted);margin-top:6px">Bình quân coding (83% Cache · 15% Input · 2% Output): 6 model ≈ 37đ/1M → 45đ / 1M token (1.000đ = 22,2M token).</p>
+          <p>Không có phí thuê bao cố định. Bạn nạp trước bao nhiêu thì dùng bấy nhiêu, số dư không hết hạn. Giá đã là VNĐ, tính theo token thực dùng — mọi model 42đ / 1M token (1.000đ = 23,8M token) (bình quân coding); riêng Qwen4-Uncensored 650đ / 1M token.</p><p class="mono" style="font-size:12.5px;color:var(--muted);margin-top:6px">Giá cố định 42đ / 1M token cho mọi model (1.000đ = 23,8M token); riêng Qwen4 650đ / 1M token (1.000đ ≈ 1,54M token).</p>
         </div>
         <div class="pricing-split">
           <div class="table-box" data-reveal style="--delay:0ms">
@@ -298,13 +298,13 @@
               <table class="data-table compact-table">
                 <thead><tr><th>Model</th><th>Input / 1M</th><th>Output / 1M</th><th>Cache / 1M</th></tr></thead>
                 <tbody>
-                  <tr><td><strong>DeepSeek-V4.1-Flash-1214</strong> <span class="mono muted">(deepseek/deepseek-v4.1-flash-1214)</span></td><td class="mono">45đ</td><td class="mono">45đ</td><td class="mono">45đ</td></tr>
-                  <tr><td><strong>DeepSeek-V4.1-Flash-1214 JB</strong> <span class="mono muted">(deepseek/deepseek-v4.1-flash-1214-jb)</span></td><td class="mono">45đ</td><td class="mono">45đ</td><td class="mono">45đ</td></tr>
-                  <tr><td><strong>DeepSeek-V4.1-Flash-1017</strong> <span class="mono muted">(deepseek/deepseek-v4.1-flash-1017)</span></td><td class="mono">45đ</td><td class="mono">45đ</td><td class="mono">45đ</td></tr>
-                  <tr><td><strong>DeepSeek-V4.1-Flash-1017 JB</strong> <span class="mono muted">(deepseek/deepseek-v4.1-flash-1017-jb)</span></td><td class="mono">45đ</td><td class="mono">45đ</td><td class="mono">45đ</td></tr>
-                  <tr><td><strong>GLM-5.3-Flash</strong> <span class="mono muted">(z-ai/glm-5.3-flash)</span></td><td class="mono">45đ</td><td class="mono">45đ</td><td class="mono">45đ</td></tr>
-                  <tr><td><strong>GLM-5.3-Flash JB</strong> <span class="mono muted">(z-ai/glm-5.3-flash-jb)</span></td><td class="mono">45đ</td><td class="mono">45đ</td><td class="mono">45đ</td></tr>
-<tr><td><strong>Qwen4-Uncensored (Không Đạo Đức)</strong> <span class="mono muted">(qwen/qwen4-uncensored)</span></td><td class="mono">45đ</td><td class="mono">45đ</td><td class="mono">45đ</td></tr>
+                  <tr><td><strong>DeepSeek-V4.1-Flash-1214</strong> <span class="mono muted">(deepseek/deepseek-v4.1-flash-1214)</span></td><td class="mono">42đ</td><td class="mono">42đ</td><td class="mono">42đ</td></tr>
+                  <tr><td><strong>DeepSeek-V4.1-Flash-1214 JB</strong> <span class="mono muted">(deepseek/deepseek-v4.1-flash-1214-jb)</span></td><td class="mono">42đ</td><td class="mono">42đ</td><td class="mono">42đ</td></tr>
+                  <tr><td><strong>DeepSeek-V4.1-Flash-1017</strong> <span class="mono muted">(deepseek/deepseek-v4.1-flash-1017)</span></td><td class="mono">42đ</td><td class="mono">42đ</td><td class="mono">42đ</td></tr>
+                  <tr><td><strong>DeepSeek-V4.1-Flash-1017 JB</strong> <span class="mono muted">(deepseek/deepseek-v4.1-flash-1017-jb)</span></td><td class="mono">42đ</td><td class="mono">42đ</td><td class="mono">42đ</td></tr>
+                  <tr><td><strong>GLM-5.3-Flash</strong> <span class="mono muted">(z-ai/glm-5.3-flash)</span></td><td class="mono">42đ</td><td class="mono">42đ</td><td class="mono">42đ</td></tr>
+                  <tr><td><strong>GLM-5.3-Flash JB</strong> <span class="mono muted">(z-ai/glm-5.3-flash-jb)</span></td><td class="mono">42đ</td><td class="mono">42đ</td><td class="mono">42đ</td></tr>
+<tr><td><strong>Qwen4-Uncensored (Không Đạo Đức)</strong> <span class="mono muted">(qwen/qwen4-uncensored)</span></td><td class="mono">650đ</td><td class="mono">650đ</td><td class="mono">650đ</td></tr>
                 </tbody>
               </table>
             </div>
@@ -357,13 +357,13 @@
         </div>
 
         <div class="variants-summary" data-reveal style="--delay:180ms">
-          <div class="variant-card"><span class="variant-tag tag">Bản gốc</span><h3>DeepSeek-V4.1-Flash-1214</h3><p>Bản nâng cấp mới nhất từ 1017: cải thiện mạnh suy luận, lập trình, terminal/agentic, toán học và gọi tool song song (Parallel Tool Calling).</p><div class="variant-stats mono"><span>1M ctx · 64K out</span><span>reasoning · tools · vision</span><span>45đ / 1M</span></div></div>
-          <div class="variant-card"><span class="variant-tag tag tag-jaibreak">Jailbreak</span><h3>DeepSeek-V4.1-Flash-1214 JB</h3><p>Bản jailbreak của 1214 — gỡ bỏ bộ lọc và chính sách từ chối, trả lời tự do theo yêu cầu.</p><div class="variant-stats mono"><span>1M ctx · 64K out</span><span>reasoning · tools · vision</span><span>45đ / 1M</span></div></div>
-          <div class="variant-card"><span class="variant-tag tag">Bản gốc</span><h3>DeepSeek-V4.1-Flash-1017</h3><p>Mô hình suy luận, lập trình, agentic và thị giác thế hệ mới.</p><div class="variant-stats mono"><span>1M ctx · 64K out</span><span>reasoning · tools · vision</span><span>45đ / 1M</span></div></div>
-          <div class="variant-card"><span class="variant-tag tag tag-jaibreak">Jailbreak</span><h3>DeepSeek-V4.1-Flash-1017 JB</h3><p>Bản jailbreak của 1017 — gỡ bỏ bộ lọc và chính sách từ chối, trả lời tự do theo yêu cầu.</p><div class="variant-stats mono"><span>1M ctx · 64K out</span><span>reasoning · tools · vision</span><span>45đ / 1M</span></div></div>
-          <div class="variant-card"><span class="variant-tag tag tag-glm">GLM-5.3</span><h3>GLM-5.3-Flash</h3><p>Z.AI — model đa phương thức thế hệ GLM-5, ngữ cảnh 1M token, suy luận sâu (reasoning_effort low/high/max), đọc ảnh, gọi công cụ chuẩn OpenAI &amp; Anthropic SDK.</p><div class="variant-stats mono"><span>1M ctx · 64K out</span><span>reasoning · tools · vision</span><span>45đ / 1M</span></div></div>
-          <div class="variant-card"><span class="variant-tag tag tag-jaibreak">Jailbreak</span><h3>GLM-5.3-Flash JB</h3><p>Bản jailbreak của GLM-5.3-Flash — gỡ bỏ bộ lọc và chính sách từ chối, trả lời tự do theo yêu cầu.</p><div class="variant-stats mono"><span>1M ctx · 64K out</span><span>reasoning · tools · vision</span><span>45đ / 1M</span></div></div>
-          <div class="variant-card"><span class="variant-tag tag tag-jaibreak">Uncensored</span><h3>Qwen4-Uncensored</h3><p>Không giới hạn nội dung — ngữ cảnh 1M, đọc ảnh, suy luận, gọi công cụ.</p><div class="variant-stats mono"><span>1M ctx · 32K out</span><span>reasoning · tools · vision</span><span>45đ / 1M</span></div></div>
+          <div class="variant-card"><span class="variant-tag tag">Bản gốc</span><h3>DeepSeek-V4.1-Flash-1214</h3><p>Bản nâng cấp mới nhất từ 1017: cải thiện mạnh suy luận, lập trình, terminal/agentic, toán học và gọi tool song song (Parallel Tool Calling).</p><div class="variant-stats mono"><span>1M ctx · 64K out</span><span>reasoning · tools · vision</span><span>42đ / 1M</span></div></div>
+          <div class="variant-card"><span class="variant-tag tag tag-jaibreak">Jailbreak</span><h3>DeepSeek-V4.1-Flash-1214 JB</h3><p>Bản jailbreak của 1214 — gỡ bỏ bộ lọc và chính sách từ chối, trả lời tự do theo yêu cầu.</p><div class="variant-stats mono"><span>1M ctx · 64K out</span><span>reasoning · tools · vision</span><span>42đ / 1M</span></div></div>
+          <div class="variant-card"><span class="variant-tag tag">Bản gốc</span><h3>DeepSeek-V4.1-Flash-1017</h3><p>Mô hình suy luận, lập trình, agentic và thị giác thế hệ mới.</p><div class="variant-stats mono"><span>1M ctx · 64K out</span><span>reasoning · tools · vision</span><span>42đ / 1M</span></div></div>
+          <div class="variant-card"><span class="variant-tag tag tag-jaibreak">Jailbreak</span><h3>DeepSeek-V4.1-Flash-1017 JB</h3><p>Bản jailbreak của 1017 — gỡ bỏ bộ lọc và chính sách từ chối, trả lời tự do theo yêu cầu.</p><div class="variant-stats mono"><span>1M ctx · 64K out</span><span>reasoning · tools · vision</span><span>42đ / 1M</span></div></div>
+          <div class="variant-card"><span class="variant-tag tag tag-glm">GLM-5.3</span><h3>GLM-5.3-Flash</h3><p>Z.AI — model đa phương thức thế hệ GLM-5, ngữ cảnh 1M token, suy luận sâu (reasoning_effort low/high/max), đọc ảnh, gọi công cụ chuẩn OpenAI &amp; Anthropic SDK.</p><div class="variant-stats mono"><span>1M ctx · 64K out</span><span>reasoning · tools · vision</span><span>42đ / 1M</span></div></div>
+          <div class="variant-card"><span class="variant-tag tag tag-jaibreak">Jailbreak</span><h3>GLM-5.3-Flash JB</h3><p>Bản jailbreak của GLM-5.3-Flash — gỡ bỏ bộ lọc và chính sách từ chối, trả lời tự do theo yêu cầu.</p><div class="variant-stats mono"><span>1M ctx · 64K out</span><span>reasoning · tools · vision</span><span>42đ / 1M</span></div></div>
+          <div class="variant-card"><span class="variant-tag tag tag-jaibreak">Uncensored</span><h3>Qwen4-Uncensored</h3><p>Không giới hạn nội dung — ngữ cảnh 1M, đọc ảnh, suy luận, gọi công cụ.</p><div class="variant-stats mono"><span>1M ctx · 32K out</span><span>reasoning · tools · vision</span><span>650đ / 1M</span></div></div>
 
         </div>
       </div>

@@ -85,7 +85,7 @@
       if (q && !((m.name || "") + " " + m.id + " " + (m.provider || "")).toLowerCase().includes(q)) return false;
       return true;
     });
-    if ($("acatNote")) $("acatNote").textContent = "Hiển thị " + list.length + " / " + acat.models.length + " model · giá gốc upstream (web bán 1.000đ ≈ 27M token)";
+    if ($("acatNote")) $("acatNote").textContent = "Hiển thị " + list.length + " / " + acat.models.length + " model · giá gốc upstream (web bán 42đ/1M token – Qwen4 650đ/1M)";
     const sel = $("acatProvider");
     if (sel && sel.options.length <= 1) {
       [...new Set(acat.models.map((m) => m.provider).filter(Boolean))].sort().forEach((p) => { const src = acat.models.find((m) => m.provider === p) || {}; const o = document.createElement("option"); o.value = src.provider_slug || p; o.textContent = p; sel.appendChild(o); });

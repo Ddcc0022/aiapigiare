@@ -101,8 +101,8 @@ const DEFAULT_MODELS = [
 ];
 
 // Migration bảng giá version 2 (×2,5 meoai) — chạy mỗi cold start, no-op nếu đã version.
-const PRICE_VERSION = 6;
-const PRICE_V2 = { "deepseek/deepseek-v4.1-flash-1017-jb": [45, 45, 45], "z-ai/glm-5.3-flash-jb": [45, 45, 45], "deepseek/deepseek-v4.1-flash-1214": [45, 45, 45], "deepseek/deepseek-v4.1-flash-1214-jb": [45, 45, 45], "z-ai/glm-5.3-flash": [45, 45, 45], "deepseek/deepseek-v4.1-flash-1017": [45, 45, 45], "qwen/qwen4-uncensored": [45, 45, 45] };
+const PRICE_VERSION = 7;
+const PRICE_V2 = { "deepseek/deepseek-v4.1-flash-1017-jb": [42, 42, 42], "z-ai/glm-5.3-flash-jb": [42, 42, 42], "deepseek/deepseek-v4.1-flash-1214": [42, 42, 42], "deepseek/deepseek-v4.1-flash-1214-jb": [42, 42, 42], "z-ai/glm-5.3-flash": [42, 42, 42], "deepseek/deepseek-v4.1-flash-1017": [42, 42, 42], "qwen/qwen4-uncensored": [650, 650, 650] };
 async function migratePrices(db) {
   if (MIGRATE_DONE) return;
   try {
@@ -118,7 +118,7 @@ async function migratePrices(db) {
       return { ...m, input_cost_usd: p[0], output_cost_usd: p[1], cache_cost_usd: p[2], price_version: PRICE_VERSION };
     });
     // Thêm model mới (vd qwen/qwen4-uncensored) khi KV cũ chưa có — giữ nguyên các model admin đã thêm tay
-    if (missing.length) next = next.concat(missing.map((m) => ({ ...m, price_version: PRICE_VERSION })));
+    if (missing.length) next = next.concat(missing.map((m) => { const p = PRICE_V2[m.id] || [m.input_cost_usd, m.output_cost_usd, m.cache_cost_usd]; return { ...m, input_cost_usd: p[0], output_cost_usd: p[1], cache_cost_usd: p[2], price_version: PRICE_VERSION }; }));
     await db.putModels(next);
     try { await caches.default.delete(new Request("https://aiapigiare.pages.dev/api/models")); } catch {}
   } catch (e) {}
@@ -286,10 +286,10 @@ async function anthropicCountTokens(req, env, C) {
   } catch (e) { return RETURN_JSON({ error: "count_tokens upstream error" }, 502); }
 }
 // Giá bán lấy từ bảng models (admin sửa được): input/output/cache = VND trên 1M token.
-// Mặc định 37,04đ/1M (1.000đ = 27M token); riêng qwen 689,66đ/1M (1.000đ = 1,45M token).
+// Mặc định 42đ/1M (1.000đ = 23.809.523 token); riêng qwen 650đ/1M (1.000đ = 1.538.461 token).
 // Nếu model chưa có giá (>0) thì fallback tỉ lệ cố định.
-const TOKENS_PER_VND = 22222; // 1.000đ = 22.222.222 token (45đ/1M)
-const TOKENS_PER_VND_QWEN = 22222;
+const TOKENS_PER_VND = 1000000 / 42; // 42đ/1M (1.000đ = 23.809.523 token)
+const TOKENS_PER_VND_QWEN = 1000000 / 650; // 650đ/1M (1.000đ = 1.538.461 token)
 async function calcCostVnd(db, C, usage, modelId) {
   const input = Math.max(0, Number(usage.prompt_tokens || 0));
   const output = Math.max(0, Number(usage.completion_tokens || 0));
@@ -711,7 +711,7 @@ async function apiRoutes(req, env, db, url, path, method, C) {
   if (p === "/api/auth/session") {
     const u = await getUser(req, env, db, C);
     if (!u) return RETURN_JSON({ authenticated: false });
-    return RETURN_JSON({ authenticated: true, user: { id: u.id, name: u.name || u.email.split("@")[0], email: u.email, balance_usd: +(Number(u.balance_vnd) / C.USD_RATE).toFixed(2), balance_vnd: u.balance_vnd, balance_tokens: Math.max(0, Math.round(Number(u.balance_vnd || 0) * 27000)), role: u.role } });
+    return RETURN_JSON({ authenticated: true, user: { id: u.id, name: u.name || u.email.split("@")[0], email: u.email, balance_usd: +(Number(u.balance_vnd) / C.USD_RATE).toFixed(2), balance_vnd: u.balance_vnd, balance_tokens: Math.max(0, Math.round(Number(u.balance_vnd || 0) * (1000000 / 42))), role: u.role } });
   }
   if (p === "/api/auth/google/status") return RETURN_JSON({ configured: !!C.GOOGLE_CLIENT_ID, demo: !C.GOOGLE_CLIENT_ID });
   if (p === "/api/auth/google") {
@@ -776,7 +776,7 @@ async function apiRoutes(req, env, db, url, path, method, C) {
 
   // ---- ME ----
   if (p === "/api/me" && user) {
-    if (method === "GET") return RETURN_JSON({ user: { id: user.id, email: user.email, name: user.name, balance_vnd: user.balance_vnd, balance_tokens: Math.max(0, Math.round(Number(user.balance_vnd || 0) * 27000)), role: user.role, default_model: user.default_model, status: user.status, created_at: user.created_at } });
+    if (method === "GET") return RETURN_JSON({ user: { id: user.id, email: user.email, name: user.name, balance_vnd: user.balance_vnd, balance_tokens: Math.max(0, Math.round(Number(user.balance_vnd || 0) * (1000000 / 42))), role: user.role, default_model: user.default_model, status: user.status, created_at: user.created_at } });
     if (method === "PATCH") {
       const b = await safeJson();
       let dirty = false;
@@ -820,18 +820,18 @@ async function apiRoutes(req, env, db, url, path, method, C) {
     const models = (await db.getModels()).filter((m) => m.active !== 0).sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0));
     const list = models.map((m) => ({
       id: m.id, object: "model", name: m.name || m.id,
-      // GIÁ CỐ ĐỊNH: mọi model 1.000đ = 27M token (37,04đ/1M); riêng qwen 1.000đ = 1,45M token (689,66đ/1M)
-      input_per_1m: +(Number(m.input_cost_usd) || 45).toFixed(2),
-      output_per_1m: +(Number(m.output_cost_usd) || 45).toFixed(2),
-      cache_per_1m: +(Number(m.cache_cost_usd) || 45).toFixed(2),
+      // GIÁ CỐ ĐỊNH: mọi model 42đ/1M (1.000đ = 23.809.523 token); riêng qwen 650đ/1M (1.000đ = 1.538.461 token)
+      input_per_1m: +(Number(m.input_cost_usd) || 42).toFixed(2),
+      output_per_1m: +(Number(m.output_cost_usd) || 42).toFixed(2),
+      cache_per_1m: +(Number(m.cache_cost_usd) || 42).toFixed(2),
       currency: "VND",
-      rate_tokens_per_vnd: Math.round(1e6 / (Number(m.input_cost_usd) || 45)),
-      rate_vnd_per_1m: +(Number(m.input_cost_usd) || 45).toFixed(2),
+      rate_tokens_per_vnd: Math.round(1e6 / (Number(m.input_cost_usd) || 42)),
+      rate_vnd_per_1m: +(Number(m.input_cost_usd) || 42).toFixed(2),
       context_window: m.context_window || "1M", max_out: m.max_out || "64K", variant: m.variant || "Bản gốc", tag: m.tag || "",
       description: m.description || "", provider: m.provider || "",
-      coding_avg_per_1m: +(Number(m.input_cost_usd) || 45).toFixed(2),
+      coding_avg_per_1m: +(Number(m.input_cost_usd) || 42).toFixed(2),
     }));
-    const resp = RETURN_JSON({ models: list, currency: "VND", markup: C.MARKUP, usd_rate: C.USD_RATE, rate_tokens_per_vnd: 22222, rate_label: "1.000đ = 22.222.222 token (45đ/1M)" }, 200, { "Cache-Control": "public, max-age=60, s-maxage=60" });
+    const resp = RETURN_JSON({ models: list, currency: "VND", markup: C.MARKUP, usd_rate: C.USD_RATE, rate_tokens_per_vnd: 23810, rate_label: "1.000đ = 23.809.523 token (42đ/1M)" }, 200, { "Cache-Control": "public, max-age=60, s-maxage=60" });
     try { await caches.default.put(new Request(url.origin + "/api/models"), resp.clone()); } catch {}
     return resp;
   }
@@ -889,7 +889,7 @@ async function apiRoutes(req, env, db, url, path, method, C) {
 
   // ---- OVERVIEW ----
   if (p === "/api/overview" && user) {
-    { const c = OVERVIEW_CACHE.get(user.id); if (c && Date.now() - c.t < 5000) return RETURN_JSON({ ...c.d, user: { ...c.d.user, balance_vnd: user.balance_vnd, balance_tokens: Math.max(0, Math.round(Number(user.balance_vnd || 0) * 27000)), balance_usd: +(Number(user.balance_vnd) / C.USD_RATE).toFixed(2) } }); }
+    { const c = OVERVIEW_CACHE.get(user.id); if (c && Date.now() - c.t < 5000) return RETURN_JSON({ ...c.d, user: { ...c.d.user, balance_vnd: user.balance_vnd, balance_tokens: Math.max(0, Math.round(Number(user.balance_vnd || 0) * (1000000 / 42))), balance_usd: +(Number(user.balance_vnd) / C.USD_RATE).toFixed(2) } }); }
     const logs = (await db.getArr("logs")).filter((l) => l.user_id === user.id);
     const tok = (l) => Number(l.input_tokens || 0) + Number(l.output_tokens || 0);
     const agg = (arr) => ({ reqs: arr.length, input_tokens: arr.reduce((s, l) => s + Number(l.input_tokens || 0), 0), output_tokens: arr.reduce((s, l) => s + Number(l.output_tokens || 0), 0), cache_tokens: arr.reduce((s, l) => s + Number(l.cache_tokens || 0), 0), tokens: arr.reduce((s, l) => s + tok(l), 0), cost: +arr.reduce((s, l) => s + Number(l.cost_vnd || 0), 0).toFixed(4) });
@@ -939,7 +939,7 @@ async function apiRoutes(req, env, db, url, path, method, C) {
     });
     const recent = logs.slice(-10).reverse();
     const __ov = {
-      user: { id: user.id, name: user.name || user.email.split("@")[0], email: user.email, balance_vnd: user.balance_vnd, balance_tokens: Math.max(0, Math.round(Number(user.balance_vnd || 0) * 27000)), balance_usd: +(Number(user.balance_vnd) / C.USD_RATE).toFixed(2), role: user.role, last_request: (logs.length ? logs[logs.length - 1].created_at : null) },
+      user: { id: user.id, name: user.name || user.email.split("@")[0], email: user.email, balance_vnd: user.balance_vnd, balance_tokens: Math.max(0, Math.round(Number(user.balance_vnd || 0) * (1000000 / 42))), balance_usd: +(Number(user.balance_vnd) / C.USD_RATE).toFixed(2), role: user.role, last_request: (logs.length ? logs[logs.length - 1].created_at : null) },
       kpi: { requests: all.reqs, input_tokens: all.input_tokens, output_tokens: all.output_tokens, cache_tokens: all.cache_tokens, cache_hit_rate: all.input_tokens > 0 ? Math.round((all.cache_tokens / all.input_tokens) * 1000) / 10 : 0, total_cost_vnd: all.cost, total_tokens: all.tokens },
       today, month, year, all,
       series: days, months, years, byModel, byKey, recent, keys: byKey.map((k) => ({ ...k })),
@@ -1002,7 +1002,7 @@ async function apiRoutes(req, env, db, url, path, method, C) {
   }
 
   // ---- BILLING ----
-  if (p === "/api/billing/info") return RETURN_JSON({ bank_id: C.BANK_ID, bank_account: C.BANK_ACCOUNT, bank_name: C.BANK_NAME, account_name: C.ACCOUNT_NAME, usd_rate: C.USD_RATE, markup: C.MARKUP, min_balance_vnd: C.MIN_BALANCE_VND, min_topup_vnd: 20000, rate_tokens_per_vnd: 22222, rate_label: "1.000đ = 22.222.222 token (45đ/1M)" });
+  if (p === "/api/billing/info") return RETURN_JSON({ bank_id: C.BANK_ID, bank_account: C.BANK_ACCOUNT, bank_name: C.BANK_NAME, account_name: C.ACCOUNT_NAME, usd_rate: C.USD_RATE, markup: C.MARKUP, min_balance_vnd: C.MIN_BALANCE_VND, min_topup_vnd: 20000, rate_tokens_per_vnd: 23810, rate_label: "1.000đ = 23.809.523 token (42đ/1M)" });
   if (p === "/api/billing/invoices" && user) return RETURN_JSON({ invoices: (await db.getArr("txs")).filter((t) => t.user_id === user.id).sort((a, b) => b.id - a.id).slice(0, 50) });
   if (p === "/api/billing/qr" && user) {
     const amount = Math.max(20000, Number(url.searchParams.get("amount") || 20000));
@@ -1180,7 +1180,7 @@ async function adminRoutes(req, env, db, url, p, method, user, C, safeJson) {
       const spent = +ulogs.reduce((s, l) => s + Number(l.cost_vnd || 0), 0).toFixed(2);
       const tokUsed = ulogs.reduce((s, l) => s + Number(l.input_tokens || 0) + Number(l.output_tokens || 0), 0);
       const lastReq = ulogs.length ? ulogs[ulogs.length - 1].created_at : null;
-      return { id: u.id, email: u.email, name: u.name, balance_vnd: u.balance_vnd, balance_tokens: Math.max(0, Math.round(Number(u.balance_vnd || 0) * 27000)), role: u.role, status: u.status, created_at: u.created_at, keys_count: keys.filter((k) => k.user_id === u.id).length, reqs: ulogs.length, spent, spent_tokens: Math.round(spent * 27000), tokens_used: tokUsed, last_request: lastReq };
+      return { id: u.id, email: u.email, name: u.name, balance_vnd: u.balance_vnd, balance_tokens: Math.max(0, Math.round(Number(u.balance_vnd || 0) * (1000000 / 42))), role: u.role, status: u.status, created_at: u.created_at, keys_count: keys.filter((k) => k.user_id === u.id).length, reqs: ulogs.length, spent, spent_tokens: Math.round(spent * (1000000 / 42)), tokens_used: tokUsed, last_request: lastReq };
     }).sort((a, b) => b.id - a.id).slice(0, 200);
     if (q) rows = rows.filter((u) => u.email.toLowerCase().includes(q) || String(u.name || "").toLowerCase().includes(q) || String(u.id) === q);
     return RETURN_JSON({ users: rows });
@@ -1308,7 +1308,7 @@ async function adminRoutes(req, env, db, url, p, method, user, C, safeJson) {
       return { ...m, input_cost_usd: p[0], output_cost_usd: p[1], cache_cost_usd: p[2], price_version: PRICE_VERSION };
     });
     const missing = DEFAULT_MODELS.filter((d) => !next.some((m) => m.id === d.id));
-    if (missing.length) next = next.concat(missing.map((m) => ({ ...m, price_version: PRICE_VERSION })));
+    if (missing.length) next = next.concat(missing.map((m) => { const p = PRICE_V2[m.id] || [m.input_cost_usd, m.output_cost_usd, m.cache_cost_usd]; return { ...m, input_cost_usd: p[0], output_cost_usd: p[1], cache_cost_usd: p[2], price_version: PRICE_VERSION }; }));
     await db.putModels(next);
     try { await caches.default.delete(new Request("https://aiapigiare.pages.dev/api/models")); } catch {}
     return RETURN_JSON({ ok: true, count: next.length });

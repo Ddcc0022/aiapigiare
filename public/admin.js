@@ -35,6 +35,7 @@ function switchAdm(view) {
   if (view === "transactions") loadTx();
   if (view === "giftcodes") loadGc();
   if (view === "models") loadModelsAdmin();
+  if (view === "profit") loadProfit();
   if (view === "leaderboard" || view === "status" || view === "catalog") { if (window.AdminInsights) window.AdminInsights.enter(view); }
 }
 document.querySelectorAll(".nav-item[data-adm-view]").forEach((b) => b.addEventListener("click", () => switchAdm(b.dataset.admView)));
@@ -166,9 +167,9 @@ async function loadUsers() {
       <td class="mono" style="font-size:12px">${esc(u.email)}</td>
       <td>${esc(u.name || "—")}</td>
       <td class="mono">${fmtVnd(u.balance_vnd)}</td>
-      <td class="mono">${fmtTokens(u.balance_tokens ?? Math.round((u.balance_vnd || 0) * 27000))}</td>
+      <td class="mono">${fmtTokens(u.balance_tokens ?? Math.round((u.balance_vnd || 0) * (1000000 / 42)))}</td>
       <td class="mono">${fmtVnd(u.spent)}</td>
-      <td class="mono">${fmtTokens(u.tokens_used ?? Math.round((u.spent || 0) * 27000))}</td>
+      <td class="mono">${fmtTokens(u.tokens_used ?? Math.round((u.spent || 0) * (1000000 / 42)))}</td>
       <td class="mono" style="font-size:11.5px">${u.last_request ? fmtTime(u.last_request) : "—"}</td>
       <td><span class="badge-role ${u.role === "admin" ? "admin" : ""}">${u.role}</span></td>
       <td><span class="badge-role ${u.status === "active" ? "badge-active" : "badge-suspended"}">${u.status === "active" ? "active" : "suspended"}</span></td>
