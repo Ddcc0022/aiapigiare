@@ -97,24 +97,42 @@ if (heroCodeEl) {
   });
 }
 
-// ---------- Copy API base URL (banner + statusbar) ----------
+// ---------- Copy API base URL (mọi nút [data-copy], có fallback) ----------
+function copyText(text) {
+  return new Promise((resolve) => {
+    try {
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(text).then(() => resolve(true)).catch(() => resolve(legacyCopy(text)));
+        return;
+      }
+    } catch (e) {}
+    resolve(legacyCopy(text));
+  });
+}
+function legacyCopy(text) {
+  try {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.setAttribute("readonly", "");
+    ta.style.cssText = "position:fixed;top:0;left:0;opacity:0;pointer-events:none";
+    document.body.appendChild(ta);
+    ta.focus(); ta.select(); ta.setSelectionRange(0, ta.value.length);
+    const ok = document.execCommand("copy");
+    ta.remove();
+    return ok;
+  } catch (e) { return false; }
+}
+window.__copyText = copyText;
 document.addEventListener("click", async (e) => {
   const el = e.target.closest("[data-copy]");
   if (!el) return;
+  e.preventDefault();
   const text = el.getAttribute("data-copy") || "";
   if (!text) return;
   const old = el.textContent;
-  try {
-    await navigator.clipboard.writeText(text);
-  } catch {
-    const ta = document.createElement("textarea");
-    ta.value = text; document.body.appendChild(ta); ta.select();
-    try { document.execCommand("copy"); } catch {}
-    ta.remove();
-  }
-  el.textContent = "Đã copy ✓";
-  el.classList.add("copied");
-  setTimeout(() => { el.textContent = old; el.classList.remove("copied"); }, 1600);
+  const ok = await copyText(text);
+  el.textContent = ok ? "Đã copy ✓" : "Copy thủ công";
+  setTimeout(() => { el.textContent = old; }, 1600);
 });
 
 // ---------- Leaderboard ----------

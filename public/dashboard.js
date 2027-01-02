@@ -93,6 +93,13 @@ $("balanceChip").addEventListener("click", () => switchView("topup"));
   } catch (e) { toast(e.message); }
 })();
 
+// Áp dụng hash ngay khi trang mở và khi hash thay đổi
+(function applyHashView() {
+  const apply = () => { const v = viewFromHash(); if (v) switchView(v); };
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", apply); else setTimeout(apply, 0);
+  window.addEventListener("hashchange", apply);
+})();
+
 function fmtTokensShort(n) {
   n = Number(n || 0);
   if (n >= 1e9) return (n / 1e9).toFixed(2) + "B";
@@ -113,15 +120,42 @@ function syncBalance(u) {
   if ($("memoText2")) $("memoText2").textContent = `SEVQR NAP ${u.id}`;
 }
 
-// ---------- Copy API base URL (bất kỳ nút [data-copy]) ----------
+// ---------- Copy (mọi nút [data-copy], có fallback execCommand) ----------
+function legacyCopy(text) {
+  try {
+    const ta = document.createElement("textarea");
+    ta.value = text; ta.setAttribute("readonly", "");
+    ta.style.cssText = "position:fixed;top:0;left:0;opacity:0;pointer-events:none";
+    document.body.appendChild(ta); ta.focus(); ta.select(); ta.setSelectionRange(0, ta.value.length);
+    const ok = document.execCommand("copy"); ta.remove(); return ok;
+  } catch (e) { return false; }
+}
+function copyText(text) {
+  return new Promise((resolve) => {
+    try {
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(text).then(() => resolve(true)).catch(() => resolve(legacyCopy(text)));
+        return;
+      }
+    } catch (e) {}
+    resolve(legacyCopy(text));
+  });
+}
 document.addEventListener("click", async (e) => {
   const el = e.target.closest("[data-copy]"); if (!el) return;
   const text = el.getAttribute("data-copy") || ""; if (!text) return;
   const old = el.textContent;
-  try { await navigator.clipboard.writeText(text); } catch { toast("Không sao chép được"); return; }
+  const ok = await copyText(text);
+  if (!ok) { toast("Không sao chép được — hãy bôi đen và Ctrl+C"); return; }
   el.textContent = "Đã copy ✓";
   setTimeout(() => { el.textContent = old; }, 1600);
 });
+
+// ---------- Deep link: /dashboard#keys (từ banner "Lấy API Key") ----------
+function viewFromHash() {
+  const h = String(location.hash || "").replace(/^#/, "").replace(/^view-/, "");
+  return h && typeof VIEW_META !== "undefined" && VIEW_META[h] ? h : null;
+}
 
 // ---------- Overview ----------
 async function loadOverview() {
